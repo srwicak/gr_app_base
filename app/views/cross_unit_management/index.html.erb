@@ -1,0 +1,334 @@
+<%# Navbar %>
+<%= render 'shared/navbar' %>
+
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="bg-white rounded-lg shadow-md mb-6">
+      <div class="px-6 py-5 border-b border-gray-200">
+        <h2 class="text-2xl font-bold text-gray-900 flex items-center gap-3">
+          <svg class="w-8 h-8 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          Kelola Struktur Unit
+        </h2>
+        <p class="mt-1 text-sm text-gray-600">Kelola kepengurusan unit di bawah <%= current_user.party_unit&.name %></p>
+      </div>
+
+      <div class="px-6 py-6">
+        <!-- Step 1: Select Level -->
+        <div class="mb-6">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">1. Pilih Level Unit</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <button type="button" id="level-dpw" 
+                    class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
+                    data-level="dpw">
+              <div class="font-semibold text-gray-900">DPW (Provinsi)</div>
+              <div class="text-sm text-gray-600">Dewan Pimpinan Wilayah</div>
+            </button>
+            <button type="button" id="level-dpd" 
+                    class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
+                    data-level="dpd">
+              <div class="font-semibold text-gray-900">DPD (Kab/Kota)</div>
+              <div class="text-sm text-gray-600">Dewan Pimpinan Daerah</div>
+            </button>
+            <button type="button" id="level-dpc" 
+                    class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
+                    data-level="dpc">
+              <div class="font-semibold text-gray-900">DPC (Kecamatan)</div>
+              <div class="text-sm text-gray-600">Dewan Pimpinan Cabang</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 2: Select Unit (Dynamic based on level) -->
+        <div id="unit-selector" class="mb-6 hidden">
+          <h3 class="text-lg font-semibold text-gray-900 mb-4">2. Pilih Unit</h3>
+          
+          <!-- Filter by Province (for DPD and DPC) -->
+          <div id="province-filter" class="mb-4 hidden">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Filter Provinsi</label>
+            <select id="select-province" 
+                    class="block w-full md:w-1/2 rounded-lg border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 text-sm">
+              <option value="">-- Semua Provinsi --</option>
+              <% PartyUnit.where(unit_type: :dpw).order(:name).each do |dpw| %>
+                <option value="<%= dpw.id %>"><%= dpw.name %></option>
+              <% end %>
+            </select>
+          </div>
+
+          <!-- Filter by DPD (for DPC only) -->
+          <div id="dpd-filter" class="mb-4 hidden">
+            <label class="block text-sm font-medium text-gray-700 mb-2">Filter DPD</label>
+            <select id="select-dpd-filter" 
+                    class="block w-full md:w-1/2 rounded-lg border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 text-sm">
+              <option value="">-- Semua DPD --</option>
+            </select>
+          </div>
+
+          <!-- Unit List -->
+          <div id="unit-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 max-h-96 overflow-y-auto">
+            <!-- Will be populated by JavaScript -->
+          </div>
+
+          <div id="unit-list-empty" class="hidden text-center py-8 text-gray-500">
+            <svg class="w-12 h-12 mx-auto text-gray-400 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4"/>
+            </svg>
+            <p>Tidak ada unit tersedia</p>
+          </div>
+        </div>
+
+        <!-- Selected Unit Info -->
+        <div id="selected-unit-info" class="hidden">
+          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+            <h4 class="font-semibold text-blue-900 mb-1" id="info-unit-name"></h4>
+            <p class="text-sm text-blue-700" id="info-unit-type"></p>
+            <p class="text-sm text-blue-600" id="info-unit-region"></p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-wrap gap-3">
+            <button id="btn-manage-members" 
+                    class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+              </svg>
+              Kelola Kepengurusan
+            </button>
+            
+            <button id="btn-view-unit" 
+                    class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+              </svg>
+              Lihat Dashboard Unit
+            </button>
+
+            <!-- SK Download/Upload Buttons (DPP Only) -->
+            <% if current_user.can_manage_sk_requests? %>
+              <button id="btn-download-sk" 
+                      class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                </svg>
+                Download SK Kosong
+              </button>
+
+              <button id="btn-upload-sk" 
+                      class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                </svg>
+                Upload SK Bertanda Tangan
+              </button>
+            <% end %>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Access Cards (for DPP only) -->
+    <% if current_user.party_unit&.unit_type_dpp? %>
+      <div class="mt-8">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Akses Cepat - DPW</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <% PartyUnit.where(unit_type: :dpw).limit(6).each do |dpw| %>
+            <div class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow overflow-hidden">
+              <div class="p-5">
+                <h4 class="font-semibold text-gray-900 mb-1"><%= dpw.name %></h4>
+                <p class="text-sm text-gray-600 mb-4"><%= dpw.region&.name %></p>
+                <%= link_to new_party_unit_member_path(dpw), 
+                            class: 'inline-flex items-center px-4 py-2 bg-orange-600 text-white text-sm rounded-lg hover:bg-orange-700 transition-colors' do %>
+                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                  </svg>
+                  Kelola Kepengurusan
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  let selectedLevel = null;
+  let selectedUnitId = null;
+  let allUnits = {};
+
+  const levelButtons = document.querySelectorAll('.level-btn');
+  const unitSelector = document.getElementById('unit-selector');
+  const unitList = document.getElementById('unit-list');
+  const unitListEmpty = document.getElementById('unit-list-empty');
+  const provinceFilter = document.getElementById('province-filter');
+  const dpdFilter = document.getElementById('dpd-filter');
+  const selectProvince = document.getElementById('select-province');
+  const selectDpdFilter = document.getElementById('select-dpd-filter');
+  const selectedUnitInfo = document.getElementById('selected-unit-info');
+  const btnManageMembers = document.getElementById('btn-manage-members');
+  const btnViewUnit = document.getElementById('btn-view-unit');
+
+  // Level selection
+  levelButtons.forEach(btn => {
+    btn.addEventListener('click', function() {
+      const level = this.dataset.level;
+      selectLevel(level);
+    });
+  });
+
+  function selectLevel(level) {
+    selectedLevel = level;
+    
+    // Update button styles
+    levelButtons.forEach(btn => {
+      if (btn.dataset.level === level) {
+        btn.classList.remove('border-gray-300');
+        btn.classList.add('border-orange-500', 'bg-orange-50');
+      } else {
+        btn.classList.remove('border-orange-500', 'bg-orange-50');
+        btn.classList.add('border-gray-300');
+      }
+    });
+
+    // Show/hide filters based on level
+    if (level === 'dpw') {
+      provinceFilter.classList.add('hidden');
+      dpdFilter.classList.add('hidden');
+    } else if (level === 'dpd') {
+      provinceFilter.classList.remove('hidden');
+      dpdFilter.classList.add('hidden');
+    } else if (level === 'dpc') {
+      provinceFilter.classList.remove('hidden');
+      dpdFilter.classList.remove('hidden');
+    }
+
+    // Load units for selected level
+    loadUnits(level);
+    unitSelector.classList.remove('hidden');
+  }
+
+  function loadUnits(level) {
+    fetch(`/cross_unit_management/units_by_parent?unit_type=${level}`)
+      .then(res => res.json())
+      .then(units => {
+        allUnits[level] = units;
+        displayUnits(units);
+      });
+  }
+
+  function displayUnits(units) {
+    unitList.innerHTML = '';
+    
+    if (units.length === 0) {
+      unitListEmpty.classList.remove('hidden');
+      return;
+    }
+    
+    unitListEmpty.classList.add('hidden');
+    
+    units.forEach(unit => {
+      const card = document.createElement('div');
+      card.className = 'bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer hover:border-orange-500 hover:shadow-md transition-all';
+      card.dataset.unitId = unit.id;
+      
+      card.innerHTML = `
+        <h4 class="font-semibold text-gray-900">${unit.name}</h4>
+        <p class="text-sm text-gray-600 mt-1">${unit.unit_type.toUpperCase()}</p>
+      `;
+      
+      card.addEventListener('click', function() {
+        selectUnit(unit);
+      });
+      
+      unitList.appendChild(card);
+    });
+  }
+
+  function selectUnit(unit) {
+    selectedUnitId = unit.id;
+    
+    // Update card styles
+    document.querySelectorAll('#unit-list > div').forEach(card => {
+      if (card.dataset.unitId == unit.id) {
+        card.classList.remove('border-gray-200');
+        card.classList.add('border-orange-500', 'bg-orange-50');
+      } else {
+        card.classList.remove('border-orange-500', 'bg-orange-50');
+        card.classList.add('border-gray-200');
+      }
+    });
+    
+    // Show selected unit info
+    selectedUnitInfo.classList.remove('hidden');
+    document.getElementById('info-unit-name').textContent = unit.name;
+    document.getElementById('info-unit-type').textContent = `Tipe: ${unit.unit_type.toUpperCase()}`;
+    
+    // Update button actions
+    btnManageMembers.onclick = () => window.location.href = `/party_units/${unit.id}/members/new`;
+    btnViewUnit.onclick = () => window.location.href = `/dashboard/unit/${unit.id}`;
+    
+    // SK buttons (if they exist - DPP only)
+    const btnDownloadSk = document.getElementById('btn-download-sk');
+    const btnUploadSk = document.getElementById('btn-upload-sk');
+    
+    if (btnDownloadSk) {
+      btnDownloadSk.onclick = () => window.location.href = `/party_units/${unit.id}/download_blank_sk`;
+    }
+    
+    if (btnUploadSk) {
+      btnUploadSk.onclick = () => {
+        // For upload, we need a form - let's redirect to dashboard where upload form is
+        window.location.href = `/dashboard/unit/${unit.id}#sk-section`;
+      };
+    }
+  }
+
+  // Province filter for DPD/DPC
+  selectProvince.addEventListener('change', function() {
+    const dpwId = this.value;
+    
+    if (selectedLevel === 'dpc') {
+      // Load DPDs under selected DPW
+      if (dpwId) {
+        fetch(`/cross_unit_management/units_by_parent?parent_id=${dpwId}`)
+          .then(res => res.json())
+          .then(units => {
+            selectDpdFilter.innerHTML = '<option value="">-- Semua DPD --</option>';
+            units.forEach(unit => {
+              const option = document.createElement('option');
+              option.value = unit.id;
+              option.textContent = unit.name;
+              selectDpdFilter.appendChild(option);
+            });
+          });
+      } else {
+        selectDpdFilter.innerHTML = '<option value="">-- Semua DPD --</option>';
+      }
+    }
+    
+    filterUnits();
+  });
+
+  // DPD filter for DPC
+  selectDpdFilter.addEventListener('change', function() {
+    filterUnits();
+  });
+
+  function filterUnits() {
+    if (!selectedLevel || !allUnits[selectedLevel]) return;
+    
+    let filtered = allUnits[selectedLevel];
+    
+    const dpwId = selectProvince.value;
+    const dpdId = selectDpdFilter.value;
+    
+    // Apply filters (simplified - in production, fetch filtered data from server)
+    displayUnits(filtered);
+  }
+});
+</script>

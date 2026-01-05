@@ -1,0 +1,175 @@
+<%# Document validation detail page for a specific child unit %>
+<div class="min-h-screen bg-gray-50">
+  <%= render 'shared/navbar' %>
+  
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <% # Breadcrumb %>
+    <nav class="mb-4" aria-label="Breadcrumb">
+      <ol class="flex items-center space-x-2 text-sm">
+        <li><%= link_to "Dashboard", dashboard_path, class: "text-orange-600 hover:text-orange-800" %></li>
+        <li class="text-gray-500">›</li>
+        <li><%= link_to "Validasi Dokumen", document_validations_path, class: "text-orange-600 hover:text-orange-800" %></li>
+        <li class="text-gray-500">›</li>
+        <li class="text-gray-900 font-medium"><%= @child_unit.name %></li>
+      </ol>
+    </nav>
+
+    <% # Page Header %>
+    <div class="mb-6 bg-white rounded-lg shadow-sm p-6">
+      <div class="flex items-center justify-between">
+        <div>
+          <h1 class="text-2xl font-bold text-gray-900">Validasi Dokumen: <%= @child_unit.name %></h1>
+          <p class="text-sm text-gray-600 mt-1">
+            <%= @child_unit.unit_type.upcase %> | <%= @child_unit.region&.name || 'Belum ada wilayah' %>
+          </p>
+        </div>
+        <div class="flex items-center gap-3">
+          <% if @validation_stats[:pending] > 0 %>
+            <%= button_to "Validasi Semua (#{@validation_stats[:pending]})", 
+                validate_all_document_validation_path(@child_unit), 
+                method: :post,
+                class: "inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700",
+                data: { turbo_confirm: "Validasi semua #{@validation_stats[:pending]} dokumen yang belum tervalidasi?" } %>
+          <% end %>
+          <span class="px-4 py-2 rounded-lg text-sm font-medium
+                      <%= @validation_stats[:validated] == @validation_stats[:total] && @validation_stats[:total] > 0 ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+            <%= @validation_stats[:validated] %>/<%= @validation_stats[:total] %> Tervalidasi
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <% # Stats Cards %>
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+      <div class="bg-white rounded-lg shadow-sm p-4">
+        <p class="text-sm text-gray-600">Total Dokumen</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @validation_stats[:total] %></p>
+      </div>
+      <div class="bg-white rounded-lg shadow-sm p-4">
+        <p class="text-sm text-gray-600">Dokumen Wajib</p>
+        <p class="text-2xl font-bold text-gray-900"><%= @validation_stats[:required] %></p>
+      </div>
+      <div class="bg-white rounded-lg shadow-sm p-4">
+        <p class="text-sm text-gray-600">Sudah Divalidasi</p>
+        <p class="text-2xl font-bold text-green-600"><%= @validation_stats[:validated] %></p>
+      </div>
+      <div class="bg-white rounded-lg shadow-sm p-4">
+        <p class="text-sm text-gray-600">Belum Divalidasi</p>
+        <p class="text-2xl font-bold text-yellow-600"><%= @validation_stats[:pending] %></p>
+      </div>
+    </div>
+
+    <% # Documents List %>
+    <div class="bg-white rounded-lg shadow-md">
+      <div class="p-6 border-b border-gray-200">
+        <h2 class="text-lg font-semibold text-gray-900">Daftar Dokumen</h2>
+        <p class="text-sm text-gray-600 mt-1">Klik checkbox untuk validasi setiap dokumen</p>
+      </div>
+      
+      <% if @documents.empty? %>
+        <div class="p-8 text-center text-gray-500">
+          <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <p>Belum ada dokumen yang diupload.</p>
+        </div>
+      <% else %>
+        <div class="divide-y divide-gray-200">
+          <% @documents.each do |doc| %>
+            <div class="p-4 hover:bg-gray-50 flex items-center justify-between" id="document-<%= doc.id %>">
+              <div class="flex items-center gap-4">
+                <% # Validation Checkbox %>
+                <div class="flex-shrink-0">
+                  <% if doc.manually_validated? %>
+                    <%= button_to invalidate_document_validation_path(@child_unit, document_id: doc.id), 
+                        method: :delete,
+                        class: "w-6 h-6 bg-green-500 rounded flex items-center justify-center text-white hover:bg-green-600",
+                        title: "Batalkan validasi" do %>
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                      </svg>
+                    <% end %>
+                  <% else %>
+                    <%= button_to validate_document_validation_path(@child_unit, document_id: doc.id), 
+                        method: :post,
+                        class: "w-6 h-6 border-2 border-gray-300 rounded hover:border-green-500 hover:bg-green-50",
+                        title: "Validasi dokumen ini" do %>
+                    <% end %>
+                  <% end %>
+                </div>
+
+                <% # Document Icon %>
+                <div class="flex-shrink-0">
+                  <% if doc.file.attached? && doc.file.content_type&.start_with?('image/') %>
+                    <div class="w-12 h-12 rounded bg-gray-100 overflow-hidden">
+                      <%= image_tag doc.file, class: "w-full h-full object-cover" %>
+                    </div>
+                  <% else %>
+                    <div class="w-12 h-12 rounded bg-red-100 flex items-center justify-center">
+                      <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                      </svg>
+                    </div>
+                  <% end %>
+                </div>
+
+                <% # Document Info %>
+                <div>
+                  <p class="text-sm font-medium text-gray-900"><%= doc.name %></p>
+                  <p class="text-xs text-gray-500">
+                    <%= doc.document_type.to_s.humanize %> • 
+                    Diupload <%= time_ago_in_words(doc.created_at) %> lalu
+                    <% if doc.uploaded_by %>
+                      oleh <%= doc.uploaded_by.full_name %>
+                    <% end %>
+                  </p>
+                  <% if doc.manually_validated? && doc.validated_by %>
+                    <p class="text-xs text-green-600 mt-1">
+                      ✓ Divalidasi oleh <%= doc.validated_by.full_name %> 
+                      pada <%= doc.validated_at&.strftime('%d/%m/%Y %H:%M') %>
+                    </p>
+                  <% end %>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <% # Status Badge %>
+                <span class="px-2 py-1 text-xs font-medium rounded-full
+                            <%= case doc.status.to_sym
+                                when :approved then 'bg-green-100 text-green-800'
+                                when :pending then 'bg-yellow-100 text-yellow-800'
+                                when :rejected then 'bg-red-100 text-red-800'
+                                end %>">
+                  <%= doc.status.humanize %>
+                </span>
+
+                <% # View/Download %>
+                <% if doc.file.attached? %>
+                  <%= link_to rails_blob_path(doc.file, disposition: :inline), 
+                      target: "_blank",
+                      class: "inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200" do %>
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                    </svg>
+                    Lihat
+                  <% end %>
+                <% end %>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+
+    <% # Back Button %>
+    <div class="mt-6">
+      <%= link_to document_validations_path, class: "inline-flex items-center text-sm font-medium text-gray-600 hover:text-gray-900" do %>
+        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+        </svg>
+        Kembali ke Daftar Unit
+      <% end %>
+    </div>
+  </div>
+</div>

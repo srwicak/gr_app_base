@@ -1,0 +1,128 @@
+<% content_for :title, "Unit Partai" %>
+
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Header -->
+    <div class="bg-white rounded-2xl shadow-sm mb-6">
+      <div class="px-6 py-5 border-b border-gray-100">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <div>
+            <nav class="mb-2" aria-label="Breadcrumb">
+              <ol class="flex items-center space-x-2 text-sm">
+                <li><%= link_to "Dashboard", dashboard_path, class: "text-orange-600 hover:text-orange-800" %></li>
+                <li class="text-gray-500">›</li>
+                <li class="text-gray-900 font-medium">Unit Partai</li>
+              </ol>
+            </nav>
+            <h1 class="text-xl font-bold text-gray-900">Daftar Unit Partai</h1>
+            <p class="text-sm text-gray-600 mt-1">Kelola semua unit partai dari DPP hingga DPC</p>
+          </div>
+          <div>
+            <%= link_to new_party_unit_path, class: "px-4 py-2.5 text-sm font-semibold text-white gr-gradient rounded-xl hover:opacity-90 transition-all shadow-sm" do %>
+              <span class="flex items-center gap-2">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                Tambah Unit
+              </span>
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="px-6 py-4 bg-gray-50 border-b border-gray-100">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">DPP</p>
+            <p class="text-2xl font-bold text-gray-900"><%= PartyUnit.where(unit_type: :dpp).count %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">DPW</p>
+            <p class="text-2xl font-bold text-gray-900"><%= PartyUnit.where(unit_type: :dpw).count %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">DPD</p>
+            <p class="text-2xl font-bold text-gray-900"><%= PartyUnit.where(unit_type: :dpd).count %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">DPC</p>
+            <p class="text-2xl font-bold text-gray-900"><%= PartyUnit.where(unit_type: :dpc).count %></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unit List -->
+      <div class="divide-y divide-gray-100">
+        <% if @party_units.any? %>
+          <% @party_units.each do |unit| %>
+            <div class="px-6 py-4 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-4">
+                  <div class="w-12 h-12 rounded-xl flex items-center justify-center text-white font-bold text-sm
+                    <%= case unit.unit_type
+                        when 'dpp' then 'bg-purple-500'
+                        when 'dpw' then 'gr-gradient'
+                        when 'dpd' then 'bg-blue-500'
+                        else 'bg-gray-500'
+                        end %>">
+                    <%= unit.unit_type.upcase %>
+                  </div>
+                  <div>
+                    <%= link_to party_unit_path(unit), class: "text-gray-900 font-medium hover:text-orange-600" do %>
+                      <%= unit.name %>
+                    <% end %>
+                    <p class="text-sm text-gray-500"><%= unit.region&.name || 'Pusat' %></p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-4">
+                  <div class="text-right">
+                    <p class="text-sm font-medium text-gray-900"><%= unit.statistic&.total_members || 0 %> anggota</p>
+                    <p class="text-xs text-gray-500"><%= number_to_percentage(unit.statistic&.readiness_percentage || 0, precision: 0) %> siap</p>
+                  </div>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                    <%= case unit.status
+                        when 'verified' then 'bg-green-100 text-green-800'
+                        when 'submitted' then 'bg-blue-100 text-blue-800'
+                        when 'rejected' then 'bg-red-100 text-red-800'
+                        else 'bg-yellow-100 text-yellow-800'
+                        end %>">
+                    <%= unit.status.humanize %>
+                  </span>
+                  <%= link_to edit_party_unit_path(unit), class: "text-gray-400 hover:text-gray-600" do %>
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                    </svg>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        <% else %>
+          <div class="px-6 py-12 text-center">
+            <svg class="mx-auto h-16 w-16 text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+            </svg>
+            <h3 class="mt-4 text-lg font-semibold text-gray-900">Belum ada unit partai</h3>
+            <p class="mt-1 text-sm text-gray-500">Mulai dengan membuat unit partai pertama</p>
+            <div class="mt-6">
+              <%= link_to new_party_unit_path, class: "inline-flex items-center px-5 py-2.5 text-sm font-semibold text-white gr-gradient rounded-xl hover:opacity-90 shadow-sm" do %>
+                <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                </svg>
+                Tambah Unit Pertama
+              <% end %>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <!-- Pagination -->
+      <% if @party_units.respond_to?(:total_pages) && @party_units.total_pages > 1 %>
+        <div class="px-6 py-4 border-t border-gray-100">
+          <%= paginate @party_units %>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>

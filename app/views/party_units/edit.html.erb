@@ -1,0 +1,63 @@
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="bg-white rounded-lg shadow-sm overflow-hidden">
+      <div class="px-6 py-4 border-b border-gray-200 bg-orange-50">
+        <h2 class="text-xl font-bold text-gray-900">Pengaturan Unit</h2>
+        <p class="text-sm text-gray-600 mt-1"><%= @party_unit.name %> (<%= @party_unit.unit_type.upcase %>)</p>
+      </div>
+
+      <div class="p-6">
+        <%= simple_form_for @party_unit, url: party_unit_path(@party_unit), html: { class: "space-y-6" } do |f| %>
+          <%= f.error_notification %>
+
+          <div class="space-y-4">
+            <h3 class="text-lg font-medium text-gray-900 border-b pb-2">Identitas Sekretariat</h3>
+            
+            <%= f.input :address, 
+                        label: "Alamat Lengkap Sekretariat",
+                        input_html: { rows: 3, class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-sm" } %>
+
+            <h3 class="text-lg font-medium text-gray-900 border-b pb-2 mt-6">Data Pimpinan (Untuk Tanda Tangan SK)</h3>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <%= f.input :kp_name, label: "Nama Ketua", input_html: { class: "block w-full rounded-md border-gray-300 shadow-sm sm:text-sm" } %>
+              <%= f.input :sekjen_name, label: "Nama Sekretaris", input_html: { class: "block w-full rounded-md border-gray-300 shadow-sm sm:text-sm" } %>
+            </div>
+
+            <h3 class="text-lg font-medium text-gray-900 border-b pb-2 mt-6">Aset Digital</h3>
+            <div class="alert alert-info bg-blue-50 text-blue-700 p-3 rounded-md text-sm mb-4">
+              Upload gambar transparan (PNG) untuk hasil terbaik.
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div>
+                <%= f.label :signature_image, "Scan Tanda Tangan Ketua", class: "block text-sm font-medium text-gray-700 mb-2" %>
+                <% if f.object.signature_image.attached? %>
+                  <div class="mb-2">
+                    <%= image_tag f.object.signature_image, class: "h-20 object-contain border rounded p-1" %>
+                  </div>
+                <% end %>
+                <%= f.file_field :signature_image, class: "block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" %>
+              </div>
+
+              <div>
+                <%= f.label :stamp_image, "Scan Stempel Unit", class: "block text-sm font-medium text-gray-700 mb-2" %>
+                <% if f.object.stamp_image.attached? %>
+                  <div class="mb-2">
+                    <%= image_tag f.object.stamp_image, class: "h-20 object-contain border rounded p-1" %>
+                  </div>
+                <% end %>
+                <%= f.file_field :stamp_image, class: "block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-orange-50 file:text-orange-700 hover:file:bg-orange-100" %>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 pt-6 border-t border-gray-100 mt-6">
+            <%= link_to "Batal", dashboard_unit_path(@party_unit), class: "px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50" %>
+            <%= f.button :submit, "Simpan Pengaturan", class: "px-4 py-2 text-sm font-medium text-white bg-orange-600 border border-transparent rounded-md shadow-sm hover:bg-orange-700" %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

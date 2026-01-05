@@ -1,0 +1,63 @@
+id:
+  devise:
+    confirmations:
+      confirmed: "Alamat email Anda telah berhasil dikonfirmasi."
+      send_instructions: "Anda akan menerima instruksi untuk mengonfirmasi alamat email Anda dalam beberapa menit."
+      send_paranoid_instructions: "Jika alamat email Anda ada di database kami, Anda akan menerima email dengan instruksi untuk mengonfirmasi alamat email Anda dalam beberapa menit."
+    failure:
+      already_authenticated: "Anda sudah masuk."
+      inactive: "Akun Anda belum diaktifkan."
+      invalid: "Email atau password tidak valid."
+      locked: "Akun Anda terkunci."
+      last_attempt: "Anda memiliki satu kesempatan lagi sebelum akun Anda dikunci."
+      not_found_in_database: "Email atau password tidak valid."
+      timeout: "Sesi Anda telah berakhir. Silakan masuk kembali untuk melanjutkan."
+      unauthenticated: "Anda harus masuk atau mendaftar sebelum melanjutkan."
+      unconfirmed: "Anda harus mengonfirmasi alamat email Anda sebelum melanjutkan."
+    mailer:
+      confirmation_instructions:
+        subject: "Instruksi Konfirmasi"
+      reset_password_instructions:
+        subject: "Instruksi Reset Password"
+      unlock_instructions:
+        subject: "Instruksi Buka Kunci"
+      email_changed:
+        subject: "Email Berubah"
+      password_change:
+        subject: "Password Berubah"
+    omniauth_callbacks:
+      failure: "Tidak dapat mengautentikasi Anda dari %{kind} karena \"%{reason}\"."
+      success: "Berhasil diotentikasi dari akun %{kind}."
+    passwords:
+      no_token: "Anda tidak dapat mengakses halaman ini tanpa datang dari email reset password. Jika Anda datang dari email reset password, pastikan Anda menggunakan URL lengkap yang diberikan."
+      send_instructions: "Anda akan menerima email dengan instruksi tentang cara me-reset password Anda dalam beberapa menit."
+      send_paranoid_instructions: "Jika alamat email Anda ada di database kami, Anda akan menerima link pemulihan password di alamat email Anda dalam beberapa menit."
+      updated: "Password Anda berhasil diubah. Anda sekarang sudah masuk."
+      updated_not_active: "Password Anda berhasil diubah."
+    registrations:
+      destroyed: "Selamat tinggal! Akun Anda telah berhasil dibatalkan. Kami berharap dapat melihat Anda lagi segera."
+      signed_up: "Selamat datang! Anda telah berhasil mendaftar."
+      signed_up_but_inactive: "Anda telah berhasil mendaftar. Namun, kami tidak dapat memasukkan Anda karena akun Anda belum diaktifkan."
+      signed_up_but_locked: "Anda telah berhasil mendaftar. Namun, kami tidak dapat memasukkan Anda karena akun Anda terkunci."
+      signed_up_but_unconfirmed: "Pesan dengan link konfirmasi telah dikirim ke alamat email Anda. Silakan ikuti link tersebut untuk mengaktifkan akun Anda."
+      update_needs_confirmation: "Anda berhasil memperbarui akun Anda, tetapi kami perlu memverifikasi alamat email baru Anda. Silakan periksa email Anda dan ikuti link konfirmasi untuk mengonfirmasi alamat email baru Anda."
+      updated: "Akun Anda berhasil diperbarui."
+      updated_but_not_signed_in: "Akun Anda berhasil diperbarui, tetapi karena password Anda berubah, Anda perlu masuk kembali."
+    sessions:
+      signed_in: "Berhasil masuk."
+      signed_out: "Berhasil keluar."
+      already_signed_out: "Berhasil keluar."
+    unlocks:
+      send_instructions: "Anda akan menerima email dengan instruksi tentang cara membuka kunci akun Anda dalam beberapa menit."
+      send_paranoid_instructions: "Jika akun Anda ada, Anda akan menerima email dengan instruksi tentang cara membukanya dalam beberapa menit."
+      unlocked: "Akun Anda telah berhasil dibuka kuncinya. Silakan masuk untuk melanjutkan."
+  errors:
+    messages:
+      already_confirmed: "sudah dikonfirmasi, silakan coba masuk"
+      confirmation_period_expired: "perlu dikonfirmasi dalam %{period}, silakan minta yang baru"
+      expired: "telah kedaluwarsa, silakan minta yang baru"
+      not_found: "tidak ditemukan"
+      not_locked: "tidak terkunci"
+      not_saved:
+        one: "1 kesalahan melarang %{resource} ini disimpan:"
+        other: "%{count} kesalahan melarang %{resource} ini disimpan:"

@@ -1,0 +1,114 @@
+<div class="min-h-screen bg-gray-50">
+  <%= render 'shared/navbar' %>
+  
+  <div class="py-6">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+      <!-- Header -->
+      <div class="bg-white rounded-t-xl shadow-sm border-b border-orange-200">
+        <div class="px-6 py-4 bg-gradient-to-r from-orange-600 to-orange-700 rounded-t-xl">
+          <h1 class="text-xl font-bold text-white">Struktur Kepengurusan</h1>
+          <p class="text-orange-50 text-sm mt-1"><%= @party_unit.name %> (<%= @party_unit.unit_type.upcase %>)</p>
+        </div>
+      </div>
+
+      <%
+        max_members = case @party_unit.unit_type.to_sym
+          when :dpc then 3
+          when :dpd then 5
+          when :dpw then 7
+          else 3
+        end
+        
+        # Get existing members
+        existing_members = @party_unit.members.index_by(&:position)
+      %>
+      
+      <%= form_with url: party_unit_members_path(@party_unit), method: :post, local: true, 
+          data: { 
+            controller: "dynamic-member-form",
+            dynamic_member_form_max_value: max_members
+          }, class: "bg-white shadow-sm rounded-b-xl" do |f| %>
+        
+        <!-- Status Bar -->
+        <div class="px-6 py-3 bg-gray-50 border-b flex items-center justify-between sticky top-0 z-10">
+          <div data-dynamic-member-form-target="statusLabel" class="text-sm font-medium">
+            <span class="text-gray-600">Terisi: <span data-dynamic-member-form-target="filledCount">0</span>/<span data-dynamic-member-form-target="totalCount">3</span></span>
+            <span class="mx-2">|</span>
+            <span class="text-gray-600">Max: <%= max_members %></span>
+            <span class="mx-2">|</span>
+            <span data-dynamic-member-form-target="womenStatus" class="text-red-500">Perempuan: <span data-dynamic-member-form-target="womenCount">0</span> (min <span data-dynamic-member-form-target="womenRequired">1</span>)</span>
+          </div>
+          <div class="text-xs text-gray-500 flex items-center gap-1">
+             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+            Data terenkripsi
+          </div>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto">
+          <table class="w-full" data-dynamic-member-form-target="table">
+            <thead class="bg-gray-100 border-b border-gray-300">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase w-40">Jabatan</th>
+                <th class="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase">Nama Lengkap</th>
+                <th class="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase w-48">NIK (16 digit)</th>
+                <th class="px-4 py-3 text-center text-xs font-bold text-gray-700 uppercase w-12">L/P</th>
+                <th class="px-4 py-3 text-left text-xs font-bold text-gray-700 uppercase w-40">No HP</th>
+                <th class="px-4 py-3 text-center text-xs font-bold text-gray-700 uppercase w-20">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200" data-dynamic-member-form-target="tbody">
+              <!-- Core positions: Ketua, Sekretaris, Bendahara -->
+              <% ["Ketua", "Sekretaris", "Bendahara"].each_with_index do |position, idx| %>
+                <% existing = existing_members[position] %>
+                <%= render 'member_row', position: position, idx: idx, existing: existing, removable: false %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Add Position Button -->
+        <div class="px-6 py-4 bg-gray-50 border-t">
+          <div class="flex items-center gap-3">
+            <button type="button" 
+                    data-action="click->dynamic-member-form#addPosition"
+                    data-dynamic-member-form-target="addButton"
+                    class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+              </svg>
+              Tambah Posisi
+            </button>
+            
+            <div class="text-sm text-gray-600">
+              Tersedia: Wakil Ketua (max 2), Wakil Sekretaris, Wakil Bendahara
+            </div>
+          </div>
+        </div>
+
+        <!-- Footer Actions -->
+        <div class="px-6 py-4 bg-gray-50 border-t rounded-b-xl">
+          <div class="flex flex-col sm:flex-row gap-3">
+            <%= link_to "← Kembali ke Unit", dashboard_unit_path(@party_unit), 
+                class: "text-center py-2 px-4 text-gray-600 hover:text-gray-900 text-sm font-medium" %>
+            
+            <button type="submit" 
+                    data-dynamic-member-form-target="saveButton"
+                    class="w-full sm:w-auto sm:ml-auto py-3 px-6 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+              💾 Simpan Pengurus
+            </button>
+          </div>
+          
+          <p class="text-xs text-gray-500 mt-3 text-center sm:text-left">
+            ⚠️ Minimal <strong>3 pengurus inti (KSB)</strong> & kuota <strong>30% perempuan</strong> harus terpenuhi.
+          </p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+</div>
+
+<!-- Template for dynamic row -->
+<template data-dynamic-member-form-target="rowTemplate">
+  <%= render 'member_row_template' %>
+</template>

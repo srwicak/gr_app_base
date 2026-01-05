@@ -1,0 +1,90 @@
+<% 
+  position = local_assigns[:position] || ""
+  idx = local_assigns[:idx] || 0
+  existing = local_assigns[:existing]
+  removable = local_assigns.fetch(:removable, false)
+%>
+
+<tr data-dynamic-member-form-target="row" data-position="<%= position %>" class="<%= existing ? 'bg-orange-50/30' : 'hover:bg-gray-50' %>">
+  <!-- Position -->
+  <td class="px-4 py-3">
+     <span class="font-medium text-gray-900 text-sm <%= 'text-orange-700' if existing %>"><%= position %></span>
+     <input type="hidden" name="members[<%= idx %>][position]" value="<%= position %>" data-dynamic-member-form-target="positionInput">
+  </td>
+  
+  <% if existing %>
+    <!-- EXISTING MEMBER (READ ONLY) -->
+    <td class="px-4 py-2">
+      <span class="text-sm font-semibold text-gray-900"><%= existing.full_name %></span>
+      <input type="hidden" name="members[<%= idx %>][full_name]" value="<%= existing.full_name %>" data-action="input->dynamic-member-form#validateAll">
+      <input type="hidden" name="members[<%= idx %>][id]" value="<%= existing.id %>">
+    </td>
+    <td class="px-4 py-2">
+      <span class="text-sm font-mono text-gray-500">******<%= existing.nik_encrypted[-4..] %></span>
+      <% dummy_nik = existing.gender == 1 ? "0000004100000000" : "0000000100000000" %>
+      <input type="hidden" name="members[<%= idx %>][nik_encrypted]" value="<%= dummy_nik %>" data-action="input->dynamic-member-form#parseNik" data-dynamic-member-form-target="nikInput">
+    </td>
+    <td class="px-4 py-2 text-center">
+      <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium <%= existing.gender == 1 ? 'bg-pink-100 text-pink-800' : 'bg-blue-100 text-blue-800' %>">
+        <%= existing.gender == 1 ? 'P' : 'L' %>
+      </span>
+      <span data-dynamic-member-form-target="genderStatus" data-gender="<%= existing.gender == 1 ? 'Perempuan' : 'Laki-laki' %>" class="hidden"><%= existing.gender == 1 ? 'Perempuan' : 'Laki-laki' %></span>
+    </td>
+    <td class="px-4 py-2">
+       <span class="text-sm text-gray-500"><%= existing.phone || '-' %></span>
+    </td>
+    <td class="px-4 py-2 text-center">
+      <%= link_to edit_party_unit_member_path(@party_unit, existing), class: "text-orange-600 hover:text-orange-800", title: 'Edit' do %>
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+        </svg>
+      <% end %>
+    </td>
+
+  <% else %>
+    <!-- NEW MEMBER (INPUTS) -->
+    <td class="px-4 py-2">
+      <input type="text" 
+             name="members[<%= idx %>][full_name]" 
+             placeholder="Nama sesuai KTP"
+             data-action="input->dynamic-member-form#validateAll"
+             data-dynamic-member-form-target="nameInput"
+             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-sm font-medium text-gray-900 placeholder-gray-400">
+    </td>
+    <td class="px-4 py-2">
+      <input type="text" 
+             name="members[<%= idx %>][nik_encrypted]" 
+             placeholder="16 digit NIK"
+             maxlength="16"
+             inputmode="numeric"
+             pattern="[0-9]*"
+             data-action="input->dynamic-member-form#parseNik"
+             data-dynamic-member-form-target="nikInput"
+             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-sm font-mono tracking-wider text-gray-900 placeholder-gray-400">
+    </td>
+    <td class="px-4 py-2 text-center">
+      <span data-dynamic-member-form-target="genderStatus" class="text-gray-400 text-xs">...</span>
+    </td>
+    <td class="px-4 py-2">
+      <input type="tel" 
+             name="members[<%= idx %>][phone_encrypted]" 
+             placeholder="08xxxxxxxxxx"
+             data-dynamic-member-form-target="phoneInput"
+             class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-orange-500 text-sm font-medium text-gray-900 placeholder-gray-400">
+    </td>
+    <td class="px-4 py-2 text-center">
+      <% if removable %>
+        <button type="button" 
+                data-action="click->dynamic-member-form#removePosition"
+                class="text-red-600 hover:text-red-800"
+                title="Hapus">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+          </svg>
+        </button>
+      <% else %>
+        <span class="text-xs text-gray-400">(Wajib)</span>
+      <% end %>
+    </td>
+  <% end %>
+</tr>

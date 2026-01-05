@@ -1,0 +1,209 @@
+<% content_for :title, @party_unit.name %>
+
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <!-- Breadcrumb -->
+    <nav class="mb-6" aria-label="Breadcrumb">
+      <ol class="flex items-center space-x-2 text-sm">
+        <%= link_to "Dashboard", dashboard_path, class: "text-orange-600 hover:text-orange-800" %>
+        <li class="text-gray-500">›</li>
+        <% if @party_unit.parent.present? %>
+          <%= link_to @party_unit.parent.name, party_unit_path(@party_unit.parent), class: "text-orange-600 hover:text-orange-800" %>
+          <li class="text-gray-500">›</li>
+        <% end %>
+        <li class="text-gray-900 font-medium"><%= @party_unit.name %></li>
+      </ol>
+    </nav>
+
+    <!-- Header -->
+    <div class="bg-white rounded-2xl shadow-sm mb-6">
+      <div class="px-6 py-5 border-b border-gray-100">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 class="text-2xl font-bold text-gray-900"><%= @party_unit.name %></h1>
+            <p class="text-sm text-gray-600 mt-1">
+              <%= @party_unit.unit_type.upcase %> 
+              <% if @party_unit.region.present? %>
+                - <%= @party_unit.region.name %>
+              <% end %>
+            </p>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="inline-flex items-center px-3 py-1 rounded-full text-sm font-medium
+              <%= case @party_unit.status
+                  when 'verified' then 'bg-green-100 text-green-800'
+                  when 'submitted' then 'bg-blue-100 text-blue-800'
+                  when 'rejected' then 'bg-red-100 text-red-800'
+                  else 'bg-yellow-100 text-yellow-800'
+                  end %>">
+              <%= @party_unit.status.humanize %>
+            </span>
+            
+            <% if @members.any? %>
+             <%= button_to generate_sk_party_unit_path(@party_unit), method: :post, loading: "Generating...", class: "px-4 py-2 text-sm font-bold text-white bg-orange-600 rounded-xl hover:bg-orange-700 shadow-sm flex items-center gap-2" do %>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Buat SK
+              <% end %>
+            <% end %>
+
+            <%= link_to edit_party_unit_path(@party_unit), class: "px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50" do %>
+              Edit Unit
+            <% end %>
+          </div>
+        </div>
+      </div>
+
+      <!-- Statistics -->
+      <div class="px-6 py-4 bg-gray-50">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">Total Anggota</p>
+            <p class="text-2xl font-bold text-gray-900"><%= @statistic&.total_members || 0 %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">Anggota Perempuan</p>
+            <p class="text-2xl font-bold text-gray-900"><%= @statistic&.total_women || 0 %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">Dokumen Lengkap</p>
+            <p class="text-2xl font-bold text-gray-900"><%= @statistic&.completed_documents || 0 %>/<%= @statistic&.total_documents || 0 %></p>
+          </div>
+          <div class="bg-white rounded-xl px-4 py-3 border border-gray-100">
+            <p class="text-sm text-gray-600">Kesiapan</p>
+            <p class="text-2xl font-bold <%= (@statistic&.readiness_percentage || 0) >= 80 ? 'text-green-600' : 'text-orange-600' %>">
+              <%= number_to_percentage(@statistic&.readiness_percentage || 0, precision: 0) %>
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Children Units -->
+    <% if @children.any? %>
+      <div class="bg-white rounded-2xl shadow-sm mb-6">
+        <div class="px-6 py-4 border-b border-gray-100">
+          <h2 class="text-lg font-semibold text-gray-900">Unit Bawahan (<%= @children.count %>)</h2>
+        </div>
+        <div class="divide-y divide-gray-100">
+          <% @children.each do |child| %>
+            <div class="px-6 py-4 hover:bg-gray-50 transition-colors">
+              <div class="flex items-center justify-between">
+                <div>
+                  <%= link_to party_unit_path(child), class: "text-gray-900 font-medium hover:text-orange-600" do %>
+                    <%= child.name %>
+                  <% end %>
+                  <p class="text-sm text-gray-500"><%= child.region&.name %></p>
+                </div>
+                <div class="flex items-center gap-4">
+                  <span class="text-sm text-gray-600">
+                    <%= child.statistic&.total_members || 0 %> anggota
+                  </span>
+                  <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                    <%= case child.status
+                        when 'verified' then 'bg-green-100 text-green-800'
+                        when 'submitted' then 'bg-blue-100 text-blue-800'
+                        when 'rejected' then 'bg-red-100 text-red-800'
+                        else 'bg-yellow-100 text-yellow-800'
+                        end %>">
+                    <%= child.status.humanize %>
+                  </span>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+        <% if @children.total_pages > 1 %>
+          <div class="px-6 py-4 border-t border-gray-100">
+            <%= paginate @children %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <!-- Documents Section -->
+    <div class="bg-white rounded-2xl shadow-sm mb-6">
+      <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+        <h2 class="text-lg font-semibold text-gray-900">Dokumen (<%= @documents.count %>)</h2>
+        <%= link_to new_party_unit_document_path(@party_unit), class: "text-sm text-orange-600 hover:text-orange-800 font-medium" do %>
+          + Tambah Dokumen
+        <% end %>
+      </div>
+      <div class="px-6 py-4">
+        <% if @documents.any? %>
+          <div class="space-y-3">
+            <% @documents.each do |doc| %>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 bg-orange-100 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                  </div>
+                  <div>
+                    <p class="font-medium text-gray-900"><%= doc.document_type.humanize %></p>
+                    <p class="text-xs text-gray-500">Uploaded <%= time_ago_in_words(doc.created_at) %> ago</p>
+                  </div>
+                </div>
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                  <%= case doc.status
+                      when 'approved' then 'bg-green-100 text-green-800'
+                      when 'pending' then 'bg-yellow-100 text-yellow-800'
+                      else 'bg-red-100 text-red-800'
+                      end %>">
+                  <%= doc.status.humanize %>
+                </span>
+              </div>
+            <% end %>
+          </div>
+        <% else %>
+          <p class="text-gray-500 text-center py-6">Belum ada dokumen yang diupload</p>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Members Section -->
+    <div class="bg-white rounded-2xl shadow-sm">
+      <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+        <h2 class="text-lg font-semibold text-gray-900">Anggota (<%= @party_unit.members.count %>)</h2>
+        <%= link_to new_party_unit_member_path(@party_unit), class: "text-sm text-orange-600 hover:text-orange-800 font-medium" do %>
+          ⚙️ Kelola Kepengurusan
+        <% end %>
+      </div>
+      <div class="px-6 py-4">
+        <% if @members.any? %>
+          <div class="space-y-3">
+            <% @members.each do |member| %>
+              <div class="flex items-center justify-between p-3 rounded-xl bg-gray-50">
+                <div class="flex items-center gap-3">
+                  <div class="w-10 h-10 bg-gray-200 rounded-full flex items-center justify-center">
+                    <span class="text-sm font-medium text-gray-600"><%= member.full_name[0..1].upcase %></span>
+                  </div>
+                  <div>
+                    <p class="font-medium text-gray-900"><%= member.full_name %></p>
+                    <p class="text-xs text-gray-500"><%= member.nik %></p>
+                  </div>
+                </div>
+                <span class="text-sm text-gray-600 mr-4"><%= member.gender == 1 ? 'Perempuan' : 'Laki-laki' %></span>
+                <%= link_to edit_party_unit_member_path(@party_unit, member), class: "text-gray-400 hover:text-orange-600" do %>
+                  <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                  </svg>
+                <% end %>
+              </div>
+            <% end %>
+          </div>
+          
+          <% if @members.total_pages > 1 %>
+            <div class="mt-4 border-t pt-4">
+              <%= paginate @members %>
+            </div>
+          <% end %>
+        <% else %>
+          <p class="text-gray-500 text-center py-6">Belum ada anggota yang terdaftar</p>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

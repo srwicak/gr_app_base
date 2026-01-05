@@ -1,0 +1,20 @@
+<%# Member Row for DPC Unit %>
+<tr class="hover:bg-gray-50">
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="text-sm font-medium text-gray-900"><%= member.full_name %></div>
+    <div class="text-xs text-gray-500">NIK: <%= member.nik_encrypted ? '***' : '-' %></div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="text-sm text-gray-900"><%= member.address_encrypted || '-' %></div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full
+                <%= member.gender_male? ? 'bg-blue-100 text-orange-800' : 'bg-pink-100 text-pink-800' %>">
+      <%= member.gender.humanize %>
+    </span>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+    <%= link_to "Detail", "#", class: "text-gray-400 cursor-not-allowed mr-2" %>
+    <%= link_to "Hapus", party_unit_member_path(@party_unit || member.party_unit, member), data: { turbo_method: :delete, turbo_confirm: "Yakin ingin menghapus anggota ini?" }, class: "text-red-600 hover:text-red-900" %>
+  </td>
+</tr>

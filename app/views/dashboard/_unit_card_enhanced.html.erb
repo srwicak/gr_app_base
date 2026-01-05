@@ -1,0 +1,63 @@
+<%# Enhanced Unit Card for Mobile View %>
+<% unit = item[:unit] %>
+<% stats = item[:stats] %>
+
+<div class="p-4 hover:bg-gray-50">
+  <%= link_to dashboard_unit_path(unit), class: "block" do %>
+    <div class="flex items-start justify-between mb-3">
+      <div class="flex-1">
+        <h3 class="text-sm font-medium text-gray-900"><%= unit.name %></h3>
+        <p class="text-xs text-gray-500 mt-1">
+          <%= unit.unit_type.upcase %> | <%= unit.region&.name || '-' %>
+        </p>
+      </div>
+      <span class="ml-2 px-2 py-1 text-xs font-semibold rounded-full
+                  <%= stats[:is_successful] ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+        <%= stats[:is_successful] ? '✓' : '○' %>
+      </span>
+    </div>
+
+    <% # Progress Bar %>
+    <div class="mb-3">
+      <div class="flex items-center justify-between text-xs mb-1">
+        <span class="text-gray-600">Kelengkapan</span>
+        <span class="font-medium text-gray-900"><%= stats[:completion_percentage].round(0) %>%</span>
+      </div>
+      <div class="w-full bg-gray-200 rounded-full h-2">
+        <div class="h-2 rounded-full <%= stats[:is_successful] ? 'bg-green-500' : 'bg-orange-400' %>"
+             style="width: <%= stats[:completion_percentage] %>%"></div>
+      </div>
+    </div>
+
+    <% # Stats Grid %>
+    <div class="grid grid-cols-3 gap-2 text-xs">
+      <div>
+        <span class="text-gray-500">Unit</span>
+        <p class="font-medium text-gray-900">
+          <%= stats[:complete_children] %>/<%= stats[:total_children] %>
+        </p>
+      </div>
+      <div>
+        <span class="text-gray-500">Anggota</span>
+        <p class="font-medium <%= stats[:member_stats][:count_met] ? 'text-green-600' : 'text-gray-900' %>">
+          <%= stats[:member_stats][:total] %>
+          <%= stats[:member_stats][:count_met] ? '✓' : '' %>
+        </p>
+      </div>
+      <div>
+        <span class="text-gray-500">Dokumen</span>
+        <p class="font-medium <%= stats[:document_stats][:complete] ? 'text-green-600' : 'text-gray-900' %>">
+          <%= stats[:document_stats][:approved] %>/<%= stats[:document_stats][:required] %>
+          <%= stats[:document_stats][:complete] ? '✓' : '' %>
+        </p>
+      </div>
+    </div>
+
+    <div class="mt-3 text-xs text-orange-600 flex items-center">
+      Lihat Detail
+      <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+      </svg>
+    </div>
+  <% end %>
+</div>

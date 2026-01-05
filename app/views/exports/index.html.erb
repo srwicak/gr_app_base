@@ -1,0 +1,77 @@
+<%# Exports Index - Lists Generated Files %>
+<div class="min-h-screen bg-gray-50 py-8">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="md:flex md:items-center md:justify-between mb-6">
+      <div class="flex-1 min-w-0">
+        <h2 class="text-2xl font-bold leading-7 text-gray-900 sm:text-3xl sm:truncate">
+          Export Data
+        </h2>
+      </div>
+      <div class="mt-4 flex md:mt-0 md:ml-4">
+        <%= button_to exports_path, class: "ml-3 inline-flex items-center px-4 py-2 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-red-600 hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500" do %>
+          <svg class="-ml-1 mr-2 h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          Export Baru
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Export List -->
+    <div class="bg-white shadow overflow-hidden sm:rounded-md">
+      <ul class="divide-y divide-gray-200">
+        <% @exports.each do |export| %>
+          <li id="<%= dom_id(export) %>">
+            <div class="px-4 py-4 sm:px-6">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                  <div class="flex-shrink-0">
+                    <svg class="h-8 w-8 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                  </div>
+                  <div class="ml-4">
+                    <div class="text-sm font-medium text-indigo-600 truncate">
+                      Export #<%= export.id %>
+                    </div>
+                    <div class="flex items-center text-sm text-gray-500">
+                      Format: <%= export.format.upcase %>
+                    </div>
+                  </div>
+                </div>
+                <div class="ml-2 flex-shrink-0 flex">
+                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full <%= export.completed? ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+                    <%= export.status.humanize %>
+                  </span>
+                </div>
+              </div>
+              
+              <div class="mt-2 sm:flex sm:justify-between">
+                <div class="sm:flex">
+                  <div class="flex items-center text-sm text-gray-500">
+                    <svg class="flex-shrink-0 mr-1.5 h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    Dibuat: <%= time_ago_in_words(export.created_at) %> lalu
+                  </div>
+                </div>
+                
+                <% if export.file.attached? %>
+                  <div class="mt-2 flex items-center text-sm text-gray-500 sm:mt-0">
+                    <%= link_to "Download", rails_blob_path(export.file, disposition: "attachment"), 
+                        class: "font-medium text-indigo-600 hover:text-indigo-500" %>
+                  </div>
+                <% end %>
+              </div>
+            </div>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </div>
+  
+  <% # Pagination %>
+  <div class="mt-4">
+    <%= paginate @exports if @exports.respond_to?(:current_page) %>
+  </div>
+</div>

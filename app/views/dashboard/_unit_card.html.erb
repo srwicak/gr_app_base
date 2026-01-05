@@ -1,0 +1,50 @@
+```erb
+<% # Mobile Card View %>
+<div class="p-4 hover:bg-gray-50">
+  <div class="p-4 flex items-center justify-between hover:bg-gray-50 transition-colors">
+  <div class="flex-1 min-w-0 mr-4">
+    <div class="flex items-center mb-1">
+      <h3 class="text-sm font-medium text-gray-900 truncate">
+        <%= unit.name %>
+      </h3>
+      <span class="ml-2 inline-flex items-center px-2 py-0.5 rounded text-xs font-medium <%= unit.status_verified? ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+        <%= unit.status.humanize %>
+      </span>
+    </div>
+    
+    <div class="flex items-center text-xs text-gray-500 space-x-3">
+      <span class="flex items-center">
+        <svg class="flex-shrink-0 mr-1 h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path>
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path>
+        </svg>
+        <%= unit.region.name %>
+      </span>
+      <span class="flex items-center">
+        <svg class="flex-shrink-0 mr-1 h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+        </svg>
+        <%= number_to_human(unit.member_count, units: { thousand: 'K' }) %>
+      </span>
+    </div>
+    
+    <!-- Progress Bar Kecil untuk Kesiapan -->
+    <div class="mt-2 flex items-center">
+      <div class="flex-1 bg-gray-200 rounded-full h-1.5 mr-2">
+        <div class="bg-blue-600 h-1.5 rounded-full" style="width: <%= [unit.readiness_percentage, 100].min %>%"></div>
+      </div>
+      <span class="text-xs font-medium text-gray-600"><%= unit.readiness_percentage %>%</span>
+    </div>
+  </div>
+
+  <div class="flex items-center">
+    <%= link_to dashboard_path(unit_id: unit.id), 
+        class: "p-2 text-gray-400 hover:text-gray-500",
+        aria: { label: "View Details" } do %>
+      <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+      </svg>
+    <% end %>
+  </div>
+</div>
+```

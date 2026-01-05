@@ -1,0 +1,101 @@
+<%content_for :page_title, 'Setup Pengguna Massal' %>
+
+<div class="container mx-auto px-4 py-6 max-w-4xl">
+  <div class="mb-6">
+    <h1 class="text-2xl font-bold text-gray-800">Setup Pengguna Massal</h1>
+    <p class="text-sm text-gray-600 mt-2">
+      Buat user untuk <strong>semua unit anak langsung</strong> dari <%= @party_unit.name %> sekaligus
+    </p>
+  </div>
+
+  <% if @requires_confirmation %>
+    <div class="mb-6 bg-yellow-50 border-2 border-yellow-500 rounded-lg p-6">
+      <h2 class="text-lg font-bold text-yellow-800 mb-2">⚠️ Setup Sudah Pernah Dilakukan</h2>
+      <p class="text-sm text-yellow-700 mb-4">
+        Setup terakhir dilakukan pada <strong><%= l(@last_setup_info[:completed_at], format: :long) %></strong>
+        oleh <strong><%= @last_setup_info[:completed_by] %></strong>.
+      </p>
+      
+      <div class="bg-white rounded p-4">
+        <p class="font-semibold mb-2">Untuk melanjutkan setup ulang:</p>
+        <ol class="list-decimal list-inside text-sm space-y-1 text-gray-700">
+          <li>Masukkan password Anda saat ini untuk verifikasi</li>
+          <li>Data user lama akan dipertahankan, hanya user baru yang akan ditambahkan</li>
+          <li>Audit log akan mencatat aktivitas ini</li>
+        </ol>
+      </div>
+
+      <%= form_with url: verify_password_user_setup_path, method: :post, local: true, class: 'mt-4' do |f| %>
+        <div class="flex items-end space-x-3">
+          <div class="flex-1">
+            <%= f.label :confirmation_password, 'Password Anda:', class: 'block text-sm font-medium text-gray-700 mb-2' %>
+            <%= f.password_field :confirmation_password, 
+                class: 'w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500',
+                placeholder: 'Masukkan password untuk verifikasi',
+                required: true %>
+          </div>
+          <%= f.submit 'Verifikasi Password', class: 'px-4 py-2 bg-yellow-600 text-white rounded-md hover:bg-yellow-700' %>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="bg-white shadow-md rounded-lg p-6">
+    <%= form_with url: user_setup_path, method: :post, local: true do |f| %>
+      <div class="mb-6">
+        <h3 class="font-semibold text-lg mb-4">Daftar Unit Anak (<%= @child_units.count %> unit)</h3>
+        
+        <% @child_users_form.each_with_index do |child_form, index| %>
+          <div class="border border-gray-200 rounded-lg p-4 mb-4">
+            <h4 class="font-semibold mb-3">
+              <%= child_form[:party_unit].name %>
+              <span class="text-xs text-gray-500 ml-2">(<%= child_form[:party_unit].unit_type.upcase %>)</span>
+            </h4>
+
+            <%= hidden_field_tag "child_users[#{index}][party_unit_id]", child_form[:party_unit].id %>
+
+            <div class="grid grid-cols-3 gap-4">
+              <div>
+                <%= label_tag "child_users[#{index}][full_name]", 'Nama Lengkap*', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+                <%= text_field_tag "child_users[#{index}][full_name]", '', 
+                    class: 'w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500',
+                    required: true %>
+              </div>
+
+              <div>
+                <%= label_tag "child_users[#{index}][whatsapp_number]", 'Nomor WhatsApp*', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+                <%= telephone_field_tag "child_users[#{index}][whatsapp_number]", '', 
+                    class: 'w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500',
+                    placeholder: '0812xxxxxxxx',
+                    required: true %>
+              </div>
+
+              <div>
+                <%= label_tag "child_users[#{index}][role]", 'Role', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+                <%= select_tag "child_users[#{index}][role]",
+                    options_for_select([['Admin', 'admin'], ['Pengurus Inti', 'pengurus_inti'], ['Pengurus', 'pengurus'], ['Staff', 'staff']], 'admin'),
+                    class: 'w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500' %>
+              </div>
+            </div>
+          </div>
+        <% end %>
+      </div>
+
+      <div class="bg-blue-50 border border-blue-200 rounded p-4 mb-6">
+        <h3 class="font-semibold text-blue-800 mb-2">Informasi:</h3>
+        <ul class="text-sm text-blue-700 space-y-1">
+          <li>• Username akan di-generate otomatis untuk setiap unit</li>
+          <li>• Password akan di-generate secara random</li>
+          <li>• Semua kredensial akan ditampilkan setelah setup selesai</li>
+          <li>• Anda dapat mengirim kredensial ke semua user via WhatsApp sekaligus</li>
+        </ul>
+      </div>
+
+      <div class="flex justify-end space-x-3">
+        <%= link_to 'Batal', users_path, class: 'px-4 py-2 border border-gray-300 rounded-md text-gray-700 hover:bg-gray-50' %>
+        <%= f.submit 'Setup Semua User', class: 'px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700',
+            data: { confirm: 'Apakah Anda yakin ingin membuat user untuk semua unit ini?' } %>
+      </div>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,73 @@
+# GR App
+.bundle
+.env
+.env.local
+.env.*.local
+
+# Ignore bundler config
+/.bundle
+
+# Ignore all environment files
+.env*
+!.env.example
+
+# Ignore all default key files
+/config/master.key
+/config/credentials/*.key
+
+# Ignore all logfiles and tempfiles
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+
+# Ignore pidfiles, but keep the directory
+/tmp/pids/*
+!/tmp/pids/.keep
+
+# Ignore storage files
+/storage/*
+!/storage/.keep
+/tmp/storage/*
+!/tmp/storage/.keep
+
+# Ignore public uploads
+/public/uploads
+/public/assets
+/public/packs
+/public/packs-test
+
+# Ignore node modules
+/node_modules
+/app/assets/builds/*
+!/app/assets/builds/.keep
+
+# Puma PID
+/tmp/pids/server.pid
+
+# Ignore Spring files
+/spring/*.pid
+
+# Ignore database files
+*.sqlite3
+*.sqlite3-*
+
+# Ignore coverage reports
+/coverage/
+
+# Ignore IDE files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Docker volumes
+postgres_data/
+redis_data/
+
+# Yarn
+/yarn-error.log
+yarn-debug.log*
+.yarn-integrity

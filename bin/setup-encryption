@@ -1,0 +1,80 @@
+#!/bin/bash
+
+# Script untuk setup ActiveRecord Encryption keys
+# Usage: ./bin/setup-encryption
+
+set -e
+
+echo "🔐 ActiveRecord Encryption Setup"
+echo "================================="
+echo ""
+
+# Check if .env exists
+if [ ! -f .env ]; then
+    echo "❌ File .env tidak ditemukan!"
+    echo "ℹ️  Jalankan: cp .env.example .env"
+    exit 1
+fi
+
+# Check if keys already set
+if grep -q "^ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=.\+" .env; then
+    echo "⚠️  Encryption keys sudah ada di .env"
+    read -p "Apakah Anda ingin generate keys baru? (y/N): " confirm
+    if [[ ! $confirm =~ ^[Yy]$ ]]; then
+        echo "ℹ️  Setup dibatalkan"
+        exit 0
+    fi
+fi
+
+# Generate keys
+echo "📝 Generating encryption keys..."
+OUTPUT=$(bin/rails db:encryption:init 2>&1)
+
+# Extract keys from output
+PRIMARY_KEY=$(echo "$OUTPUT" | grep "primary_key:" | awk '{print $2}')
+DETERMINISTIC_KEY=$(echo "$OUTPUT" | grep "deterministic_key:" | awk '{print $2}')
+KEY_DERIVATION_SALT=$(echo "$OUTPUT" | grep "key_derivation_salt:" | awk '{print $2}')
+
+if [ -z "$PRIMARY_KEY" ] || [ -z "$DETERMINISTIC_KEY" ] || [ -z "$KEY_DERIVATION_SALT" ]; then
+    echo "❌ Failed to generate keys"
+    echo "Output: $OUTPUT"
+    exit 1
+fi
+
+echo "✅ Keys generated successfully"
+echo ""
+
+# Update .env file
+echo "📝 Updating .env file..."
+
+# Create temp file
+TEMP_FILE=$(mktemp)
+
+# Read .env and update keys
+while IFS= read -r line; do
+    if [[ $line =~ ^ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY= ]]; then
+        echo "ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY=$PRIMARY_KEY" >> "$TEMP_FILE"
+    elif [[ $line =~ ^ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY= ]]; then
+        echo "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY=$DETERMINISTIC_KEY" >> "$TEMP_FILE"
+    elif [[ $line =~ ^ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT= ]]; then
+        echo "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT=$KEY_DERIVATION_SALT" >> "$TEMP_FILE"
+    else
+        echo "$line" >> "$TEMP_FILE"
+    fi
+done < .env
+
+# Replace .env with updated content
+mv "$TEMP_FILE" .env
+
+echo "✅ .env file updated"
+echo ""
+echo "🎉 Setup completed!"
+echo ""
+echo "Keys yang di-generate:"
+echo "  PRIMARY_KEY: $PRIMARY_KEY"
+echo "  DETERMINISTIC_KEY: $DETERMINISTIC_KEY"
+echo "  KEY_DERIVATION_SALT: $KEY_DERIVATION_SALT"
+echo ""
+echo "⚠️  PENTING: Backup keys ini dengan aman!"
+echo "⚠️  Jangan commit file .env ke Git!"
+echo ""

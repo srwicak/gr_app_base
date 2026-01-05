@@ -1,0 +1,71 @@
+<div data-controller="nik-parser">
+  <%= simple_form_for [@party_unit, @member], local: true, html: { class: "space-y-6" } do |f| %>
+    <%= f.error_notification %>
+    
+    <div class="space-y-4">
+      <!-- POSISI (Top priority) -->
+      <div>
+        <%= f.label :position, "Jabatan", class: "block text-sm font-medium text-gray-700" %>
+        <div class="mt-1 flex rounded-md shadow-sm">
+           <%= f.select :position, 
+              ["Ketua", "Sekretaris", "Bendahara", "Anggota"], 
+              { include_blank: false },
+              { class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-base py-3" } %>
+        </div>
+      </div>
+
+      <!-- NIK with Realtime Parser -->
+      <div>
+        <%= f.label :nik_encrypted, "NIK (Nomor Induk Kependudukan)", class: "block text-sm font-medium text-gray-700" %>
+        <div class="mt-1 relative rounded-md shadow-sm">
+          <%= f.text_field :nik_encrypted, 
+              class: "block w-full rounded-md border-gray-300 focus:border-orange-500 focus:ring-orange-500 sm:text-lg tracking-widest pl-4 py-3", 
+              placeholder: "16 Digit NIK",
+              maxlength: 16,
+              data: { 
+                nik_parser_target: "nik",
+                action: "input->nik-parser#parse" 
+              } %>
+        </div>
+        <div data-nik-parser-target="feedback" class="text-xs text-gray-500 mt-1">Masukkan NIK untuk auto-deteksi</div>
+      </div>
+
+      <!-- Auto-Detected Info Card -->
+      <div class="bg-gray-50 rounded-lg p-3 border border-gray-200 flex items-center justify-between">
+        <div class="text-sm text-gray-600">Terdeteksi:</div>
+        <div data-nik-parser-target="genderLabel" class="font-bold text-gray-400">-</div>
+      </div>
+
+      <!-- NAMA -->
+      <%= f.input :full_name, 
+                  label: "Nama Lengkap (Sesuai KTP)",
+                  input_html: { class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-lg py-3" } %>
+      
+      <!-- Hidden/Auto DOB -->
+      <div class="hidden">
+        <%= f.input :birth_date, as: :string, input_html: { data: { nik_parser_target: "dobInput" } } %>
+      </div>
+      <!-- Show DOB for user verification if needed, or keep hidden if we trust NIK -->
+      <!-- Let's show it read-only or editable -->
+      <div>
+         <label class="block text-sm font-medium text-gray-700">Tanggal Lahir (Auto)</label>
+         <input type="date" disabled data-nik-parser-target="dobInput" class="mt-1 block w-full rounded-md border-gray-300 bg-gray-100 text-gray-500 sm:text-sm">
+      </div>
+
+      <%= f.input :phone_encrypted, 
+                  label: "No HP / WhatsApp",
+                  input_html: { class: "block w-full rounded-md border-gray-300 shadow-sm focus:border-orange-500 focus:ring-orange-500 sm:text-base py-3", type: "tel" } %>
+
+    </div>
+
+    <div class="fixed bottom-0 left-0 right-0 p-4 bg-white border-t border-gray-200 sm:static sm:bg-transparent sm:border-0 sm:p-0">
+      <div class="flex items-center justify-end gap-3 max-w-2xl mx-auto">
+        <%= link_to "Batal", dashboard_unit_path(@party_unit), class: "w-full sm:w-auto text-center px-4 py-3 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50" %>
+        <%= f.button :submit, "Simpan Data", class: "w-full sm:w-auto px-6 py-3 text-sm font-medium text-white bg-orange-600 border border-transparent rounded-lg shadow-sm hover:bg-orange-700 focus:ring-2 focus:ring-offset-2 focus:ring-orange-500" %>
+      </div>
+    </div>
+    
+    <!-- Spacer for fixed bottom -->
+    <div class="h-20 sm:hidden"></div>
+  <% end %>
+</div>

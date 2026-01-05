@@ -1,0 +1,32 @@
+<%# Desktop Table Row %>
+<tr class="hover:bg-gray-50 transition-colors">
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="flex items-center">
+      <div class="text-sm font-medium text-gray-900">
+        <%= link_to unit.name, dashboard_path(unit_id: unit.id), class: "hover:text-orange-600" %>
+      </div>
+    </div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="text-sm text-gray-500"><%= unit.region.name %></div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="text-sm text-gray-900"><%= number_with_delimiter(unit.member_count) %></div>
+    <div class="text-xs text-gray-500">anggota</div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <div class="w-full bg-gray-200 rounded-full h-2.5 w-24">
+      <div class="bg-blue-600 h-2.5 rounded-full" style="width: <%= [unit.readiness_percentage, 100].min %>%"></div>
+    </div>
+    <div class="text-xs text-gray-500 mt-1"><%= unit.readiness_percentage %>% siap</div>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap">
+    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full <%= unit.status_verified? ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800' %>">
+      <%= unit.status.humanize %>
+    </span>
+  </td>
+  <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+    <%= link_to "Detail", dashboard_path(unit_id: unit.id), class: "text-orange-600 hover:text-orange-900 mr-3" %>
+    <%= link_to "Dokumen", party_unit_documents_path(unit), class: "text-gray-600 hover:text-gray-900" %>
+  </td>
+</tr>

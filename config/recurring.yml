@@ -1,0 +1,20 @@
+# ===========================================
+# SolidQueue Recurring Jobs Configuration
+# Scheduled/Cron Jobs for GR App
+# ===========================================
+
+# Example recurring jobs (currently empty)
+# Add your scheduled jobs here as needed
+#
+# Example:
+# production:
+#   cleanup_old_records:
+#     class: CleanupJob
+#     schedule: "0 2 * * *"  # Every day at 2 AM
+#     args: []
+
+production: {}
+
+development: {}
+
+test: {}

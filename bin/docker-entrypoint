@@ -1,0 +1,39 @@
+#!/bin/bash
+set -e
+
+# Docker entrypoint script for GR App
+# Handles database setup and migrations before starting the app
+
+echo "=== GR App Docker Entrypoint ==="
+
+# Wait for database to be ready
+echo "Waiting for database..."
+until pg_isready -h db -p 5432 -U postgres > /dev/null 2>&1; do
+  echo "Database is unavailable - sleeping"
+  sleep 1
+done
+echo "Database is ready!"
+
+# Create database if it doesn't exist
+echo "Ensuring database exists..."
+bundle exec rails db:prepare
+
+# Run migrations
+echo "Running database migrations..."
+bundle exec rails db:migrate
+
+# Load SolidQueue schema (for background jobs)
+echo "Loading SolidQueue schema..."
+bundle exec rake db:queue:load_schema 2>/dev/null || bundle exec rails runner "load Rails.root.join('db', 'queue_schema.rb')" ||  true
+
+# Clear cache on startup (optional for development)
+if [ "$RAILS_ENV" = "development" ]; then
+  echo "Clearing development cache..."
+  bundle exec rails tmp:clear
+fi
+
+# Remove potentially stale server.pid
+rm -f /rails/tmp/pids/server.pid
+
+echo "=== Starting application ==="
+exec "${@}"

@@ -1,0 +1,196 @@
+<%content_for :page_title, 'Daftar Pengguna' %>
+
+<div class="min-h-screen bg-gray-50">
+  <%= render 'shared/navbar' %>
+  
+  <div class="container mx-auto px-4 py-6">
+    <!-- Bulk Creation Summary -->
+    <% if flash[:bulk_created_users].present? %>
+      <div class="mb-6 bg-green-50 border-2 border-green-500 rounded-lg p-6">
+        <h2 class="text-xl font-bold text-green-800 mb-4">✅ Berhasil Membuat <%= flash[:bulk_created_users].count %> User!</h2>
+        
+        <div class="bg-white rounded-lg overflow-hidden">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead class="bg-gray-50">
+              <tr>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Unit</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Username</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Password</th>
+                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">WhatsApp</th>
+                <th class="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
+              </tr>
+            </thead>
+            <tbody class="bg-white divide-y divide-gray-200">
+              <% flash[:bulk_created_users].each do |user_data| %>
+                <tr>
+                  <td class="px-4 py-3 text-sm text-gray-900"><%= user_data[:party_unit_name] %></td>
+                  <td class="px-4 py-3 text-sm text-gray-900"><%= user_data[:full_name] %></td>
+                  <td class="px-4 py-3 text-sm font-mono font-semibold text-gray-900"><%= user_data[:user_id] %></td>
+                  <td class="px-4 py-3 text-sm font-mono font-bold text-red-600"><%= user_data[:password] %></td>
+                  <td class="px-4 py-3 text-sm text-gray-900"><%= user_data[:whatsapp_number] %></td>
+                  <td class="px-4 py-3 text-right text-sm">
+                    <% if user_data[:whatsapp_number].present? && user_data[:password].present? %>
+                      <%= link_to send_whatsapp_with_password_users_path(
+                            user_id: user_data[:user_id], 
+                            password: user_data[:password],
+                            whatsapp: user_data[:whatsapp_number],
+                            unit: user_data[:party_unit_name]
+                          ), 
+                          class: 'text-green-600 hover:text-green-900 font-medium',
+                          target: '_blank' do %>
+                        📱 Kirim WA
+                      <% end %>
+                    <% end %>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+        
+        <p class="mt-4 text-sm text-yellow-700">
+          ⚠️ <strong>Penting:</strong> Simpan kredensial ini sebelum meninggalkan halaman. Password tidak dapat ditampilkan lagi setelah refresh.
+        </p>
+      </div>
+    <% end %>
+
+    <div class="mb-6 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-800">Daftar Pengguna</h1>
+        <p class="text-sm text-gray-600 mt-1">Pengguna unit <%= current_user.party_unit.name %> dan unit bawahan</p>
+      </div>
+      <% unless current_user.party_unit&.unit_type_dpc? %>
+        <div class="space-x-2">
+          <%= link_to 'Tambah Pengguna', new_user_path, class: 'px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700' %>
+          <%= link_to 'Setup Pengguna Massal', new_user_setup_path, class: 'px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700' %>
+        </div>
+      <% end %>
+    </div>
+
+  <% if @users.any? %>
+    <div class="bg-white shadow-md rounded-lg overflow-hidden">
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              User ID
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Nama Lengkap
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Unit Partai
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              WhatsApp
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Role
+            </th>
+            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Status
+            </th>
+            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+              Aksi
+            </th>
+          </tr>
+        </thead>
+        <tbody class="bg-white divide-y divide-gray-200">
+          <% @users.each do |user| %>
+            <tr>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm font-medium text-gray-900">
+                  <%= user.user_id %>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900"><%= user.full_name %></div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <div class="text-sm text-gray-900">
+                  <%= user.party_unit&.name || '-' %>
+                </div>
+                <div class="text-xs text-gray-500">
+                  <%= user.party_unit&.unit_type&.upcase %>
+                </div>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <% if user.whatsapp_number.present? %>
+                  <div class="text-sm text-gray-900"><%= user.whatsapp_number %></div>
+                <% else %>
+                  <span class="text-xs text-gray-400">Tidak ada</span>
+                <% end %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                  <%= user.role.humanize %>
+                </span>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap">
+                <% if user.locked_at %>
+                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                    Terkunci
+                  </span>
+                <% else %>
+                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">
+                    Aktif
+                  </span>
+                <% end %>
+              </td>
+              <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                <%= link_to 'Detail', user_path(user), class: 'text-orange-600 hover:text-orange-900 mr-3' %>
+                
+                <% if current_user.super_admin? %>
+                  <%= link_to 'Edit', edit_user_path(user), class: 'text-blue-600 hover:text-blue-900 mr-3' %>
+                  <%= link_to 'Hapus', user_path(user), data: { turbo_method: :delete, turbo_confirm: 'Yakin ingin menghapus user ini?' }, class: 'text-red-600 hover:text-red-900 mr-3' %>
+                <% end %>
+
+                <% if user.whatsapp_number.present? %>
+                  <% 
+                    # Check if we have password in flash/session for this user
+                    pwd = nil
+                    if flash[:bulk_created_users]
+                      found = flash[:bulk_created_users].find { |u| u['id'] == user.id || u[:id] == user.id }
+                      pwd = found[:password] || found['password'] if found
+                    end
+                  %>
+                  
+                  <% if pwd %>
+                    <!-- Use direct link with password for new users -->
+                    <%= link_to send_whatsapp_with_password_users_path(
+                          user_id: user.user_id, 
+                          password: pwd,
+                          whatsapp: user.whatsapp_number,
+                          unit: user.party_unit&.name
+                        ), 
+                        class: 'text-green-600 hover:text-green-900 font-bold',
+                        target: '_blank' do %>
+                      📱 Kirim WA
+                    <% end %>
+                  <% else %>
+                    <!-- Fallback to session-based for others -->
+                    <%= link_to send_whatsapp_user_path(user), 
+                        class: 'text-green-600 hover:text-green-900',
+                        target: '_blank' do %>
+                      📱 Kirim WA
+                    <% end %>
+                  <% end %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-4">
+      <%= paginate @users %>
+    </div>
+  <% else %>
+    <div class="bg-white shadow-md rounded-lg p-6">
+      <p class="text-gray-500 text-center">Belum ada pengguna.</p>
+    </div>
+    <% end %>
+  </div>
+</div>

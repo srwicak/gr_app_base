@@ -1,0 +1,79 @@
+<% content_for :page_title, 'Daftar Pengguna Internal' %>
+
+<div class="min-h-screen bg-gray-50">
+  <%= render 'shared/navbar' %>
+  
+  <div class="container mx-auto px-4 py-6">
+    <div class="mb-6 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold text-gray-800">Pengguna <%= current_user.party_unit.name %></h1>
+        <p class="text-sm text-gray-600 mt-1">Kelola pengguna untuk unit Anda sendiri</p>
+      </div>
+      <div>
+        <%= link_to 'Tambah Pengguna Internal', new_internal_user_path, class: 'px-4 py-2 bg-orange-600 text-white rounded-md hover:bg-orange-700' %>
+      </div>
+    </div>
+
+    <% if @users.any? %>
+      <div class="bg-white shadow-md rounded-lg overflow-hidden">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User ID</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Nama Lengkap</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">WhatsApp</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+              <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+              <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="bg-white divide-y divide-gray-200">
+            <% @users.each do |user| %>
+              <tr>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm font-medium text-gray-900"><%= user.user_id %></div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <div class="text-sm text-gray-900"><%= user.full_name %></div>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <% if user.whatsapp_number.present? %>
+                    <div class="text-sm text-gray-900"><%= user.whatsapp_number %></div>
+                  <% else %>
+                    <span class="text-xs text-gray-400">Tidak ada</span>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-blue-100 text-blue-800">
+                    <%= user.role.humanize %>
+                  </span>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap">
+                  <% if user.locked_at %>
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">Terkunci</span>
+                  <% else %>
+                    <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-green-100 text-green-800">Aktif</span>
+                  <% end %>
+                </td>
+                <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                  <%= link_to 'Detail', internal_user_path(user), class: 'text-orange-600 hover:text-orange-900 mr-3' %>
+                  <% if user.whatsapp_number.present? %>
+                    <%= link_to 'Kirim WA', send_whatsapp_internal_user_path(user), class: 'text-green-600 hover:text-green-900', target: '_blank' %>
+                  <% end %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="mt-4">
+        <%= paginate @users %>
+      </div>
+    <% else %>
+      <div class="bg-white shadow-md rounded-lg p-6">
+        <p class="text-gray-500 text-center">Belum ada pengguna internal.</p>
+      </div>
+    <% end %>
+  </div>
+</div>

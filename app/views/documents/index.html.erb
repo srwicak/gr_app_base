@@ -1,0 +1,213 @@
+<%# Documents Index View - Gerakan Rakyat Theme %>
+<div class="min-h-screen bg-gray-50">
+  <%= render 'shared/navbar' %>
+  
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="space-y-6">
+      <!-- Header -->
+      <div class="bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden">
+        <div class="px-6 py-5 border-b border-gray-100">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div>
+              <nav class="mb-2" aria-label="Breadcrumb">
+                <ol class="flex items-center space-x-2 text-sm">
+                  <li><%= link_to "Dashboard", dashboard_path, class: "text-orange-600 hover:text-orange-800" %></li>
+                  <li class="text-gray-500">›</li>
+                  <li class="text-gray-900 font-medium">Dokumen</li>
+                </ol>
+              </nav>
+              <h1 class="text-xl font-bold text-gray-900">Dokumen <%= @party_unit.name %></h1>
+              <p class="text-sm text-gray-600 mt-1">Kelola dokumen persyaratan verifikasi untuk unit ini</p>
+            </div>
+            <div class="flex gap-3">
+              <% if @documents.any? %>
+                <%= link_to bulk_download_party_unit_documents_path(@party_unit),
+                            class: "px-4 py-2.5 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-xl hover:bg-gray-50 transition-colors" do %>
+                  <span class="flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Download Semua
+                  </span>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Verification Checklist -->
+      <div class="bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 bg-orange-50/50">
+          <h2 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+            <svg class="w-5 h-5 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            Checklist Kelengkapan Dokumen
+            <span class="ml-2 px-2.5 py-0.5 rounded-full bg-orange-100 text-orange-700 text-xs font-medium">
+              Wajib
+            </span>
+          </h2>
+          <p class="text-sm text-gray-600 mt-1">Dokumen wajib untuk verifikasi Kemenkumham tingkat <%= @party_unit.unit_type.upcase %></p>
+        </div>
+
+        <div class="divide-y divide-gray-100">
+          <% required_types = Document.required_types_for(@party_unit) %>
+          <% required_types.each do |doc_type| %>
+            <% 
+              existing_doc = @documents.find { |d| d.document_type == doc_type.to_s }
+              is_uploaded = existing_doc.present?
+              status_color = if is_uploaded
+                               case existing_doc.status
+                               when 'approved' then 'green'
+                               when 'rejected' then 'red'
+                               else 'yellow'
+                               end
+                             else
+                               'gray'
+                             end
+            %>
+            <div class="p-4 sm:px-6 hover:bg-gray-50 transition-colors group">
+              <div class="flex items-center justify-between gap-4">
+                <div class="flex items-start gap-4">
+                  <!-- Icon Status -->
+                  <div class="flex-shrink-0 mt-1">
+                    <% if is_uploaded %>
+                      <% if existing_doc.status_approved? %>
+                        <div class="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center">
+                          <svg class="w-5 h-5 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                          </svg>
+                        </div>
+                      <% elsif existing_doc.status_rejected? %>
+                        <div class="w-8 h-8 rounded-full bg-red-100 flex items-center justify-center">
+                          <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                          </svg>
+                        </div>
+                      <% else %>
+                        <div class="w-8 h-8 rounded-full bg-yellow-100 flex items-center justify-center">
+                          <svg class="w-5 h-5 text-yellow-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                          </svg>
+                        </div>
+                      <% end %>
+                    <% else %>
+                      <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
+                        <span class="text-xs font-bold text-gray-400">Wait</span>
+                      </div>
+                    <% end %>
+                  </div>
+
+                  <div>
+                    <h3 class="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                       <%= doc_type.to_s.humanize.titleize %>
+                       <% if is_uploaded && existing_doc.status_rejected? %>
+                          <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800">
+                            Ditolak
+                          </span>
+                       <% end %>
+                    </h3>
+                    <p class="text-sm text-gray-500 mt-0.5">
+                      <% if is_uploaded %>
+                        Di-upload oleh <span class="font-medium text-gray-700"><%= existing_doc.uploaded_by&.name || 'Admin' %></span>
+                        pada <%= existing_doc.created_at.strftime("%d %b %Y") %>
+                      <% else %>
+                        Dokumen ini wajib di-upload
+                      <% end %>
+                    </p>
+                    <% if is_uploaded && existing_doc.file.attached? %>
+                      <div class="mt-2 flex items-center gap-2 text-xs text-gray-500">
+                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                         </svg>
+                         <%= link_to existing_doc.file.filename.to_s, rails_blob_path(existing_doc.file, disposition: "attachment"), class: "hover:text-orange-600 underline decoration-gray-300 hover:decoration-orange-300" %>
+                         <span class="text-gray-300">|</span>
+                         <span><%= existing_doc.file_size_human %></span>
+                      </div>
+                    <% end %>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <% if is_uploaded %>
+                    <%= link_to party_unit_document_path(@party_unit, existing_doc), 
+                                class: "inline-flex items-center px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors" do %>
+                      Lihat Detail
+                    <% end %>
+                    
+                    <% if current_user.admin? || current_user.manager? %>
+                      <%= link_to edit_party_unit_document_path(@party_unit, existing_doc),
+                                  class: "inline-flex items-center px-3 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 border border-blue-200 rounded-lg hover:bg-blue-100 transition-colors" do %>
+                        Edit
+                      <% end %>
+                    <% end %>
+                  <% else %>
+                    <%= link_to new_party_unit_document_path(@party_unit, document_type: doc_type),
+                                class: "inline-flex items-center px-3 py-1.5 text-xs font-bold text-white gr-gradient rounded-lg hover:opacity-90 shadow-sm transition-all transform hover:scale-105" do %>
+                      <svg class="w-4 h-4 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                      </svg>
+                      Upload
+                    <% end %>
+                  <% end %>
+                </div>
+              </div>
+            </div>
+          <% end %>
+        </div>
+      </div>
+
+      <!-- Other Documents -->
+      <div class="bg-white shadow-sm rounded-xl border border-gray-100 overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-100 flex justify-between items-center">
+          <h2 class="text-lg font-bold text-gray-900">Dokumen Lainnya</h2>
+          
+          <%= link_to new_party_unit_document_path(@party_unit, document_type: 'other'),
+                      class: "text-sm font-medium text-orange-600 hover:text-orange-700" do %>
+            + Tambah Dokumen Lain
+          <% end %>
+        </div>
+        
+        <% other_docs = @documents.where.not(document_type: required_types) %>
+        <% if other_docs.empty? %>
+          <div class="p-8 text-center text-gray-500 text-sm">
+            Tidak ada dokumen tambahan.
+          </div>
+        <% else %>
+          <div class="divide-y divide-gray-100">
+            <% other_docs.each do |document| %>
+              <div class="p-4 sm:px-6 hover:bg-gray-50 transition-colors">
+                <div class="flex items-center justify-between gap-4">
+                  <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0 w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center">
+                      <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                      </svg>
+                    </div>
+                    <div>
+                      <h3 class="text-sm font-semibold text-gray-900"><%= document.name %></h3>
+                      <p class="text-xs text-gray-500 mt-1">
+                        <%= document.category.humanize %> • <%= document.created_at.strftime("%d %b %Y") %>
+                      </p>
+                    </div>
+                  </div>
+                  
+                  <div class="flex items-center gap-2">
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-medium 
+                      <%= document.status_approved? ? 'bg-green-100 text-green-800' : 
+                         document.status_rejected? ? 'bg-red-100 text-red-800' : 
+                         'bg-yellow-100 text-yellow-800' %>">
+                      <%= document.status.humanize %>
+                    </span>
+                    <%= link_to "Detail", party_unit_document_path(@party_unit, document), class: "text-sm text-gray-600 hover:text-gray-900 font-medium" %>
+                  </div>
+                </div>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+  </div>
+</div>

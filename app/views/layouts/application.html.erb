@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <title><%= content_for(:title) || "Gerakan Rakyat - Sistem Informasi Manajemen" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="description" content="Sistem Informasi Manajemen Gerakan Rakyat - Platform digital untuk pengelolaan organisasi yang efektif dan transparan">
+    <meta name="turbo-visit-control" content="reload">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <%# Google Fonts - Inter %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <%# Tailwind CSS %>
+    <%= stylesheet_link_tag "tailwind", "data-turbo-track": "reload" %>
+    
+    <%# Custom Styles %>
+    <style>
+      body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+      
+      /* Orange Theme Variables */
+      :root {
+        --gr-orange-50: #fff7ed;
+        --gr-orange-100: #ffedd5;
+        --gr-orange-200: #fed7aa;
+        --gr-orange-300: #fdba74;
+        --gr-orange-400: #fb923c;
+        --gr-orange-500: #f97316;
+        --gr-orange-600: #ea580c;
+        --gr-orange-700: #c2410c;
+        --gr-orange-800: #9a3412;
+        --gr-orange-900: #7c2d12;
+      }
+      
+      /* Smooth scrolling */
+      html { scroll-behavior: smooth; }
+      
+      /* Custom gradient */
+      .gr-gradient {
+        background: linear-gradient(135deg, #f97316 0%, #ea580c 50%, #c2410c 100%);
+      }
+      
+      /* Glass effect */
+      .gr-glass {
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+    </style>
+    
+    <%# Stimulus & Turbo %>
+    <%= javascript_importmap_tags %>
+    
+    <%# Additional head content (e.g., Leaflet CSS) %>
+    <%= yield :head %>
+  </head>
+
+  <body class="bg-gray-50 antialiased">
+    <%# Flash Messages %>
+    <% if notice.present? || alert.present? %>
+      <div class="fixed top-4 right-4 z-[100] space-y-2">
+        <% if notice.present? %>
+          <div class="bg-green-50 border border-green-200 text-green-800 px-4 py-3 rounded-xl shadow-lg flex items-center justify-between max-w-md"
+               data-controller="flash"
+               data-flash-dismiss-after-value="5000">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="font-medium"><%= notice %></span>
+            </div>
+            <button type="button" 
+                    data-action="click->flash#dismiss" 
+                    class="ml-4 text-green-600 hover:text-green-800 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        <% end %>
+        
+        <% if alert.present? %>
+          <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl shadow-lg flex items-center justify-between max-w-md"
+               data-controller="flash"
+               data-flash-dismiss-after-value="5000">
+            <div class="flex items-center gap-2">
+              <svg class="w-5 h-5 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span class="font-medium"><%= alert %></span>
+            </div>
+            <button type="button" 
+                    data-action="click->flash#dismiss" 
+                    class="ml-4 text-red-600 hover:text-red-800 transition-colors">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+
+    <%# Main Content %>
+    <%= yield %>
+    
+    <%# Additional JavaScript (e.g., Leaflet JS) %>
+    <%= yield :javascript %>
+  </body>
+</html>

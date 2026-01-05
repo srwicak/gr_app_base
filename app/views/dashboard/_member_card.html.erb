@@ -1,0 +1,27 @@
+<%# Member Card for Mobile View %>
+<div class="p-4 hover:bg-gray-50">
+  <%= link_to party_unit_member_path(@party_unit, member), class: "block" do %>
+    <div class="flex items-start justify-between">
+      <div class="flex-1">
+        <h3 class="text-sm font-medium text-gray-900"><%= member.full_name %></h3>
+        <p class="text-xs text-gray-500 mt-1">
+          <%= member.phone_encrypted || '-' %>
+        </p>
+        <p class="text-xs text-gray-500">
+          <%= member.address_encrypted || '-' %>
+        </p>
+      </div>
+      <span class="ml-2 px-2 py-1 text-xs font-semibold rounded-full
+                  <%= member.gender_male? ? 'bg-blue-100 text-orange-800' : 'bg-pink-100 text-pink-800' %>">
+        <%= member.gender == 'male' ? '♂' : '♀' %>
+      </span>
+    </div>
+    
+    <div class="mt-2 text-xs text-orange-600 flex items-center">
+      Lihat Detail
+      <svg class="w-3 h-3 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+      </svg>
+    </div>
+  <% end %>
+</div>
