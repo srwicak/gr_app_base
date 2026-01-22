@@ -95,6 +95,7 @@ class Document < ApplicationRecord
   validates :status, presence: true
   validate :validate_file_attached
   validate :validate_file_content_type
+  validate :validate_file_size
   validate :validate_expiry_date
 
   # Callbacks
@@ -147,6 +148,7 @@ class Document < ApplicationRecord
   # Manual validation by parent unit
   def validate_manually!(user, notes = nil)
     update!(
+      status: :approved,
       validated_by: user,
       validated_at: Time.current,
       validation_notes: notes,
@@ -156,6 +158,7 @@ class Document < ApplicationRecord
 
   def invalidate_validation!
     update!(
+      status: :pending,
       validated_by: nil,
       validated_at: nil,
       validation_notes: nil,
@@ -176,10 +179,20 @@ class Document < ApplicationRecord
   def validate_file_content_type
     return unless file.attached?
 
+    # Using both content_type and checking extension for extra safety if needed,
+    # but content_type is standard for ActiveStorage
     allowed_types = %w[application/pdf image/jpeg image/png image/jpg]
     return if allowed_types.include?(file.content_type)
 
     errors.add(:file, 'harus berupa PDF atau Gambar (JPG, PNG)')
+  end
+
+  def validate_file_size
+    return unless file.attached?
+
+    return unless file.blob.byte_size > 2.megabytes
+
+    errors.add(:file, 'ukuran maksimal adalah 2MB')
   end
 
   def validate_expiry_date

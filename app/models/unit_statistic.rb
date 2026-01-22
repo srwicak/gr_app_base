@@ -39,7 +39,7 @@ class UnitStatistic < ApplicationRecord
       docs = party_unit.documents
       update!(
         total_members: party_unit.members.count,
-        total_women: party_unit.members.women.count,
+        total_women: party_unit.members.gender_female.count,
         total_documents: docs.count,
         completed_documents: docs.approved.count,
         validated_documents: docs.where(is_manually_validated: true).count,
@@ -138,19 +138,27 @@ class UnitStatistic < ApplicationRecord
   end
 
   def status_color
+    percentage = if party_unit.unit_type_dpc?
+                   readiness_percentage
+                 else
+                   total_children > 0 ? (complete_children.to_f / total_children * 100) : 0
+                 end
+
     if is_successful?
-      'green'
-    elsif readiness_percentage >= 50
+      'orange'
+    elsif percentage <= 0
+      'red'
+    elsif percentage <= 50
       'yellow'
     else
-      'red'
+      'green'
     end
   end
 
   def status_label
     if is_successful?
-      'Sukses'
-    elsif readiness_percentage >= 50
+      'Aman'
+    elsif readiness_percentage > 0
       'Proses'
     else
       'Belum Lengkap'
@@ -160,13 +168,6 @@ class UnitStatistic < ApplicationRecord
   private
 
   def required_document_count
-    # Jumlah dokumen wajib berdasarkan tingkatan unit (Official Kemenkumham)
-    case party_unit.unit_type.to_sym
-    when :dpp then 10
-    when :dpw then 7
-    when :dpd then 6
-    when :dpc then 4
-    else 4
-    end
+    Document.required_types_for(party_unit).count
   end
 end

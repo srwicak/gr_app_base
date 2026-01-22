@@ -12,79 +12,68 @@ class MembersController < ApplicationController
     @member = @party_unit.members.build
   end
 
+  def check_nik
+    nik = params[:nik]
+    if nik.blank? || nik.length != 16
+      render json: { valid: true }
+      return
+    end
+
+    # Deterministic search
+    duplicate = Member.find_by(nik_encrypted: nik)
+    if duplicate
+      render json: {
+        valid: false,
+        message: "NIK sudah terdaftar di #{duplicate.party_unit&.name || 'Unit lain'}",
+        unit: duplicate.party_unit&.name
+      }
+    else
+      render json: { valid: true }
+    end
+  end
+
   def create
     members_params = params[:members] || []
     saved_count = 0
     errors = []
 
     members_params.each do |_idx, member_data|
-      # Handle New vs Update
+      # Skip if essential fields are blank (for new rows)
+      next if member_data[:id].blank? && (member_data[:full_name].blank? || member_data[:nik_encrypted].blank?)
+
       if member_data[:id].present?
         # UPDATE Existing Member
         begin
           member = @party_unit.members.find(member_data[:id])
 
-          # Only update fields that are present or meaningful
-          attrs_to_update = {
+          # Only update if fields changed to avoid unnecessary re-parsing
+          attrs = {
             full_name: member_data[:full_name],
-            position: member_data[:position]
+            position: member_data[:position],
+            phone_encrypted: member_data[:phone_encrypted]
           }
 
-          # Only update NIK/Phone/BirthDate if NIK is provided (implies re-entry/change)
-          if member_data[:nik_encrypted].present?
-            # Parse gender/dob from NEW NIK
-            nik = member_data[:nik_encrypted]
-            day_raw = nik[6..7].to_i
-            gender = day_raw > 40 ? :female : :male
-
-            day = day_raw > 40 ? day_raw - 40 : day_raw
-            month = nik[8..9].to_i
-            year_short = nik[10..11].to_i
-            year = year_short > (Date.today.year % 100) ? 1900 + year_short : 2000 + year_short
-            birth_date = begin
-              Date.new(year, month, day)
-            rescue StandardError
-              Date.today - 20.years
-            end
-
-            attrs_to_update.merge!(
-              nik_encrypted: member_data[:nik_encrypted],
-              gender: gender,
-              birth_date: birth_date
-            )
+          # Update NIK and other fields if provided (and not dummy NIK)
+          if member_data[:nik_encrypted].present? && !member_data[:nik_encrypted].start_with?('000000')
+            attrs[:nik_encrypted] = member_data[:nik_encrypted]
           end
 
-          # Update phone if provided
-          attrs_to_update[:phone_encrypted] = member_data[:phone_encrypted] if member_data[:phone_encrypted].present?
-
-          member.assign_attributes(attrs_to_update)
-
-          if member.save
+          if member.update(attrs)
             saved_count += 1
           else
             errors << "#{member_data[:position]}: #{member.errors.full_messages.join(', ')}"
           end
         rescue ActiveRecord::RecordNotFound
-          # Ignore invalid IDs
+          # Ignore
         end
       else
         # CREATE New Member
-        next if member_data[:full_name].blank? || member_data[:nik_encrypted].blank?
-
-        # Parse gender from NIK
-        nik = member_data[:nik_encrypted]
-        day_raw = nik[6..7].to_i
-        gender = day_raw > 40 ? :female : :male
-
-        # Extract birth date from NIK
-        day = day_raw > 40 ? day_raw - 40 : day_raw
-        month = nik[8..9].to_i
-        year_short = nik[10..11].to_i
-        year = year_short > (Date.today.year % 100) ? 1900 + year_short : 2000 + year_short
-        birth_date = begin
-          Date.new(year, month, day)
-        rescue StandardError
-          Date.today - 20.years
+        # Check against existing members in DB (global)
+        if Member.exists?(nik_encrypted: member_data[:nik_encrypted])
+          duplicate = Member.find_by(nik_encrypted: member_data[:nik_encrypted])
+          unit_name = duplicate.party_unit&.name || 'Unit lain'
+          errors << "#{member_data[:position]} (#{member_data[:full_name]}): NIK sudah terdaftar di #{unit_name}"
+          next
         end
 
         member = @party_unit.members.build(
@@ -92,8 +81,6 @@ class MembersController < ApplicationController
           nik_encrypted: member_data[:nik_encrypted],
           phone_encrypted: member_data[:phone_encrypted],
           position: member_data[:position],
-          gender: gender,
-          birth_date: birth_date,
           registered_by: current_user
         )
 
@@ -109,7 +96,22 @@ class MembersController < ApplicationController
       redirect_to new_party_unit_member_path(@party_unit),
                   alert: "Tersimpan #{saved_count}. Gagal: #{errors.join('; ')}"
     else
-      redirect_to dashboard_unit_path(@party_unit), notice: "#{saved_count} anggota kepengurusan berhasil disimpan."
+      # Track if filled by a parent unit (DPP/DPW helping lower unit)
+      if current_user.party_unit != @party_unit && current_user.can_manage_unit?(@party_unit)
+        @party_unit.update(kepengurusan_filled_by: current_user.party_unit)
+      end
+
+      # Auto-create SK request if kepengurusan is complete and no SK yet
+      if @party_unit.kepengurusan_complete? && @party_unit.sk_status_no_sk?
+        SkRequest.create!(
+          party_unit: @party_unit,
+          requested_by: current_user
+        )
+        @party_unit.update!(sk_status: :sk_requested)
+        Notification.notify_sk_requested(party_unit: @party_unit, requested_by: current_user)
+      end
+
+      redirect_to dashboard_path, notice: "#{saved_count} anggota kepengurusan berhasil disimpan."
     end
   end
 
@@ -118,38 +120,18 @@ class MembersController < ApplicationController
   end
 
   def update
-    # @member is set by before_action
-
     attrs_to_update = {
       full_name: member_params[:full_name],
       phone_encrypted: member_params[:phone_encrypted]
     }
 
-    # Only update NIK/Gender/BirthDate if NIK is provided
-    if member_params[:nik_encrypted].present?
-      nik = member_params[:nik_encrypted]
-      day_raw = nik[6..7].to_i
-      gender = day_raw > 40 ? :female : :male
-
-      day = day_raw > 40 ? day_raw - 40 : day_raw
-      month = nik[8..9].to_i
-      year_short = nik[10..11].to_i
-      year = year_short > (Date.today.year % 100) ? 1900 + year_short : 2000 + year_short
-      birth_date = begin
-        Date.new(year, month, day)
-      rescue StandardError
-        Date.today - 20.years
-      end
-
-      attrs_to_update.merge!(
-        nik_encrypted: nik,
-        gender: gender,
-        birth_date: birth_date
-      )
+    # Only update NIK if provided and not a dummy NIK
+    if member_params[:nik_encrypted].present? && !member_params[:nik_encrypted].start_with?('000000')
+      attrs_to_update[:nik_encrypted] = member_params[:nik_encrypted]
     end
 
     if @member.update(attrs_to_update)
-      redirect_to dashboard_unit_path(@party_unit), notice: 'Data pengurus berhasil diperbarui.'
+      redirect_to dashboard_path, notice: 'Data pengurus berhasil diperbarui.'
     else
       render :edit, status: :unprocessable_entity
     end
@@ -157,7 +139,7 @@ class MembersController < ApplicationController
 
   def destroy
     @member.destroy
-    redirect_to dashboard_unit_path(@party_unit), notice: 'Anggota berhasil dihapus.'
+    redirect_to dashboard_path, notice: 'Anggota berhasil dihapus.'
   end
 
   private

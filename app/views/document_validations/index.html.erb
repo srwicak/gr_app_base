@@ -1,38 +1,66 @@
-<%# List of child units with document validation status %>
+<%# List direct children with document validation status %>
+<%# Hierarchical drill-down: Click on a unit to see its children's documents %>
 <div class="min-h-screen bg-gray-50">
   <%= render 'shared/navbar' %>
   
   <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-    <% # Breadcrumb %>
+    <%# Breadcrumb Navigation %>
     <nav class="mb-4" aria-label="Breadcrumb">
       <ol class="flex items-center space-x-2 text-sm">
         <li><%= link_to "Dashboard", dashboard_path, class: "text-orange-600 hover:text-orange-800" %></li>
         <li class="text-gray-500">›</li>
-        <li class="text-gray-900 font-medium">Validasi Dokumen</li>
+        <% if @viewing_unit == @party_unit %>
+          <li class="text-gray-900 font-medium">Validasi Dokumen</li>
+        <% else %>
+          <li><%= link_to "Validasi Dokumen", document_validations_path, class: "text-orange-600 hover:text-orange-800" %></li>
+          <% @breadcrumb.each do |crumb| %>
+            <li class="text-gray-500">›</li>
+            <% if crumb[:current] %>
+              <li class="text-gray-900 font-medium"><%= crumb[:name] %></li>
+            <% else %>
+              <li><%= link_to crumb[:name], crumb[:url], class: "text-orange-600 hover:text-orange-800" %></li>
+            <% end %>
+          <% end %>
+        <% end %>
       </ol>
     </nav>
 
-    <% # Page Header %>
+    <%# Page Header %>
     <div class="mb-6 bg-white rounded-lg shadow-sm p-6">
       <div class="flex items-center justify-between">
         <div>
-          <h1 class="text-2xl font-bold text-gray-900">Validasi Dokumen Unit Bawahan</h1>
+          <h1 class="text-2xl font-bold text-gray-900">Validasi Dokumen</h1>
           <p class="text-sm text-gray-600 mt-1">
-            Periksa dan validasi dokumen dari 
-            <%= case @party_unit.unit_type.to_sym
-                when :dpp then 'DPW'
-                when :dpw then 'DPD'
-                when :dpd then 'DPC'
-                end %> di bawah <%= @party_unit.name %>
+            <% if @viewing_unit == @party_unit %>
+              Menampilkan 
+              <%= case @party_unit.unit_type.to_sym
+                  when :dpp then 'DPW (Provinsi)'
+                  when :dpw then 'DPD (Kab/Kota)'
+                  when :dpd then 'DPC (Kecamatan)'
+                  end %> di bawah <%= @party_unit.name %>
+            <% else %>
+              Menampilkan unit di bawah <strong><%= @viewing_unit.name %></strong>
+            <% end %>
           </p>
         </div>
-        <span class="px-4 py-2 bg-orange-100 text-orange-800 rounded-lg text-sm font-medium">
-          <%= @child_units_with_stats.count { |u| u[:all_validated] } %>/<%= @child_units_with_stats.count %> Unit Tervalidasi
-        </span>
+        <div class="flex items-center gap-3">
+          <% if @viewing_unit != @party_unit %>
+            <% parent_url = @viewing_unit.parent == @party_unit ? document_validations_path : document_validations_path(parent_id: @viewing_unit.parent_id) %>
+            <%= link_to parent_url, class: "inline-flex items-center px-3 py-2 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200" do %>
+              <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+              </svg>
+              Kembali
+            <% end %>
+          <% end %>
+          <span class="px-4 py-2 bg-orange-100 text-orange-800 rounded-lg text-sm font-medium">
+            <%= @summary_stats[:validated] %>/<%= @summary_stats[:total] %> Unit Tervalidasi
+          </span>
+        </div>
       </div>
     </div>
 
-    <% # Stats Cards %>
+    <%# Stats Cards %>
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <div class="bg-white rounded-lg shadow-sm p-4">
         <div class="flex items-center">
@@ -43,7 +71,7 @@
           </div>
           <div class="ml-4">
             <p class="text-sm text-gray-600">Total Unit</p>
-            <p class="text-2xl font-bold text-gray-900"><%= @child_units_with_stats.count %></p>
+            <p class="text-2xl font-bold text-gray-900"><%= @summary_stats[:total] %></p>
           </div>
         </div>
       </div>
@@ -56,8 +84,8 @@
             </svg>
           </div>
           <div class="ml-4">
-            <p class="text-sm text-gray-600">Sudah Tervalidasi</p>
-            <p class="text-2xl font-bold text-gray-900"><%= @child_units_with_stats.count { |u| u[:all_validated] } %></p>
+            <p class="text-sm text-gray-600">Tervalidasi</p>
+            <p class="text-2xl font-bold text-green-600"><%= @summary_stats[:validated] %></p>
           </div>
         </div>
       </div>
@@ -71,7 +99,7 @@
           </div>
           <div class="ml-4">
             <p class="text-sm text-gray-600">Perlu Dicek</p>
-            <p class="text-2xl font-bold text-gray-900"><%= @child_units_with_stats.count { |u| !u[:all_validated] && u[:total_documents] > 0 } %></p>
+            <p class="text-2xl font-bold text-yellow-600"><%= @summary_stats[:pending] %></p>
           </div>
         </div>
       </div>
@@ -85,21 +113,48 @@
           </div>
           <div class="ml-4">
             <p class="text-sm text-gray-600">Belum Ada Dokumen</p>
-            <p class="text-2xl font-bold text-gray-900"><%= @child_units_with_stats.count { |u| u[:total_documents].zero? } %></p>
+            <p class="text-2xl font-bold text-gray-600"><%= @summary_stats[:empty] %></p>
           </div>
         </div>
       </div>
     </div>
 
-    <% # Child Units Table %>
-    <div class="bg-white rounded-lg shadow-md">
+    <%# Units Table with Search %>
+    <div class="bg-white rounded-lg shadow-md" data-controller="search-table">
       <div class="p-6 border-b border-gray-200">
-        <h2 class="text-lg font-semibold text-gray-900">Daftar Unit untuk Divalidasi</h2>
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          <h2 class="text-lg font-semibold text-gray-900">Daftar Unit</h2>
+          
+          <%# Search Input %>
+          <div class="relative w-full sm:w-80">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+              <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+              </svg>
+            </div>
+            <input 
+              type="text"
+              data-search-table-target="input"
+              data-action="input->search-table#search keyup->search-table#search"
+              placeholder="Cari nama unit..."
+              class="block w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent transition-all"
+            >
+            <button 
+              type="button" 
+              data-action="click->search-table#clear"
+              class="absolute inset-y-0 right-0 pr-3 flex items-center text-gray-400 hover:text-gray-600"
+            >
+              <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
       
       <% if @child_units_with_stats.empty? %>
         <div class="p-8 text-center text-gray-500">
-          <p>Belum ada unit bawahan.</p>
+          <p>Tidak ada unit bawahan di level ini.</p>
         </div>
       <% else %>
         <div class="overflow-x-auto">
@@ -109,7 +164,7 @@
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nama Unit</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Wilayah</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Dokumen</th>
-                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tervalidasi</th>
+                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Validasi</th>
                 <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                 <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Aksi</th>
               </tr>
@@ -117,17 +172,24 @@
             <tbody class="bg-white divide-y divide-gray-200">
               <% @child_units_with_stats.each do |item| %>
                 <% unit = item[:unit] %>
-                <tr class="hover:bg-gray-50">
+                <tr class="hover:bg-gray-50" 
+                    data-search-table-target="row"
+                    data-searchable="<%= unit.name %> <%= unit.region&.name %> <%= unit.region_code %>">
                   <td class="px-6 py-4 whitespace-nowrap">
                     <div class="text-sm font-medium text-gray-900"><%= unit.name %></div>
-                    <div class="text-xs text-gray-500"><%= unit.unit_type.upcase %></div>
+                    <div class="text-xs text-gray-500">
+                      <%= unit.unit_type.upcase %>
+                      <% if item[:has_children] %>
+                        • <span class="text-orange-600"><%= item[:descendant_count] %> unit bawahan</span>
+                      <% end %>
+                    </div>
                   </td>
                   <td class="px-6 py-4 whitespace-nowrap">
                     <div class="text-sm text-gray-900"><%= unit.region&.name || '-' %></div>
                   </td>
                   <td class="px-6 py-4 whitespace-nowrap">
                     <div class="text-sm text-gray-900">
-                      <%= item[:total_documents] %>/<%= item[:required_documents] %> dokumen
+                      <%= item[:total_documents] %>/<%= item[:required_documents] %>
                     </div>
                     <div class="w-24 bg-gray-200 rounded-full h-2 mt-1">
                       <div class="h-2 rounded-full <%= item[:completion_percentage] >= 100 ? 'bg-green-500' : 'bg-orange-400' %>"
@@ -155,19 +217,40 @@
                     <% end %>
                   </td>
                   <td class="px-6 py-4 whitespace-nowrap text-right">
-                    <% if item[:total_documents] > 0 %>
-                      <%= link_to document_validation_path(unit), class: "inline-flex items-center px-3 py-1.5 text-sm font-medium text-white bg-orange-600 rounded-md hover:bg-orange-700" do %>
-                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        Validasi
+                    <div class="flex items-center justify-end gap-2">
+                      <%# Drill-down button if has children %>
+                      <% if item[:has_children] %>
+                        <%= link_to document_validations_path(parent_id: unit.id), 
+                            class: "inline-flex items-center px-3 py-1.5 text-sm font-medium text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200",
+                            title: "Lihat unit bawahan" do %>
+                          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                          </svg>
+                          Bawahan
+                        <% end %>
                       <% end %>
-                    <% else %>
-                      <span class="text-gray-400 text-sm">Tidak ada dokumen</span>
-                    <% end %>
+
+                      <%# Validate button if has documents %>
+                      <% if item[:total_documents] > 0 %>
+                        <%= link_to document_validation_path(unit), class: "inline-flex items-center px-3 py-1.5 text-sm font-medium text-white bg-orange-600 rounded-md hover:bg-orange-700" do %>
+                          <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                          </svg>
+                          Validasi
+                        <% end %>
+                      <% end %>
+                    </div>
                   </td>
                 </tr>
               <% end %>
+              
+              <%# No Results Row %>
+              <tr data-search-table-target="noResults" style="display: none;">
+                <td colspan="6" class="px-6 py-12 text-center text-gray-500">
+                  <p class="text-lg font-medium">Tidak ada hasil ditemukan</p>
+                  <p class="text-sm">Coba kata kunci lain</p>
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>

@@ -2,7 +2,7 @@
 
 class PartyUnitsController < ApplicationController
   before_action :set_party_unit, only: %i[show edit update destroy sk_pdf export_documents generate_sk
-                                          request_sk download_blank_sk upload_signed_sk]
+                                          request_sk download_blank_sk upload_signed_sk save_sk_details]
 
   # GET /party_units
   def index
@@ -126,37 +126,63 @@ class PartyUnitsController < ApplicationController
     # Send notification to DPP
     SkNotificationService.notify_sk_requested(@party_unit, sk_request)
 
-    redirect_to dashboard_unit_path(@party_unit),
+    redirect_to dashboard_path,
                 notice: 'Permintaan SK berhasil dikirim. DPP akan segera memproses.'
   end
 
   # GET /party_units/:id/download_blank_sk
-  # DPP downloads blank SK (unsigned)
+  # Authority (DPP/DPW) downloads blank SK (unsigned) with Manual Number & Date
+  # POST /party_units/:id/save_sk_details
+  # Step 1: Generate SK Number & Date
+  def save_sk_details
+    unless current_user.can_manage_sk_requests?
+      redirect_to dashboard_path, alert: 'Akses ditolak.'
+      return
+    end
+
+    sk_request = @party_unit.sk_requests.order(created_at: :desc).first
+    unless sk_request
+      redirect_to dashboard_path, alert: 'Tidak ada permintaan SK.'
+      return
+    end
+
+    sk_number = params[:sk_number]
+    sk_date = params[:sk_date].present? ? Date.parse(params[:sk_date]) : Date.current
+
+    if sk_request.update(sk_number: sk_number, sk_date: sk_date)
+      sk_request.mark_as_downloaded!
+      @party_unit.update!(sk_status: :sk_blank_generated)
+      redirect_back(fallback_location: dashboard_path, notice: 'Nomor SK berhasil digenerate.')
+    else
+      redirect_back(fallback_location: dashboard_path,
+                    alert: "Gagal generate SK: #{sk_request.errors.full_messages.join(', ')}")
+    end
+  end
+
+  # GET /party_units/:id/download_blank_sk
+  # Step 2: Download PDF using saved details
   def download_blank_sk
     unless current_user.can_manage_sk_requests?
       redirect_to dashboard_path, alert: 'Akses ditolak.'
       return
     end
 
-    # Find latest SK request
     sk_request = @party_unit.sk_requests.order(created_at: :desc).first
-
-    unless sk_request
-      redirect_to dashboard_path, alert: 'Tidak ada permintaan SK untuk unit ini.'
+    unless sk_request && sk_request.sk_number.present?
+      redirect_to dashboard_path, alert: 'SK belum digenerate.'
       return
     end
 
-    # Generate blank SK (without signature)
-    pdf = SkGeneratorService.new(@party_unit).generate_pdf
-
-    # Mark as downloaded
-    sk_request.mark_as_downloaded!
-    @party_unit.update!(sk_status: :sk_blank_generated)
+    pdf = SkGeneratorService.new(
+      @party_unit,
+      sk_number: sk_request.sk_number,
+      sk_date: sk_request.sk_date
+    ).generate_pdf
 
     send_data pdf.render,
-              filename: "SK_BLANK_#{@party_unit.name.parameterize}_#{Date.today}.pdf",
+              filename: "SK_BLANK_#{@party_unit.name.parameterize}_#{sk_request.sk_date}.pdf",
               type: 'application/pdf',
-              disposition: 'attachment' # Force download
+              disposition: 'attachment'
   end
 
   # POST /party_units/:id/upload_signed_sk

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
+ActiveRecord::Schema[8.0].define(version: 2026_01_10_003944) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -122,6 +122,28 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
     t.index ["registered_by_id"], name: "index_members_on_registered_by_id"
   end
 
+  create_table "notifications", force: :cascade do |t|
+    t.bigint "user_id", null: false, comment: "Target user"
+    t.bigint "party_unit_id", comment: "Related party unit"
+    t.bigint "actor_id", comment: "User who triggered the notification"
+    t.string "notification_type", null: false, comment: "sk_request, sk_uploaded, sk_approved, etc"
+    t.string "title", null: false
+    t.text "message"
+    t.string "action_url", comment: "URL to navigate when clicked"
+    t.jsonb "metadata", default: {}, comment: "Additional data for the notification"
+    t.datetime "read_at", comment: "When notification was read"
+    t.datetime "dismissed_at", comment: "When notification was dismissed"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["actor_id"], name: "index_notifications_on_actor_id"
+    t.index ["created_at"], name: "index_notifications_on_created_at"
+    t.index ["notification_type"], name: "index_notifications_on_notification_type"
+    t.index ["party_unit_id"], name: "index_notifications_on_party_unit_id"
+    t.index ["read_at"], name: "index_notifications_on_read_at"
+    t.index ["user_id", "read_at"], name: "index_notifications_on_user_id_and_read_at"
+    t.index ["user_id"], name: "index_notifications_on_user_id"
+  end
+
   create_table "party_units", force: :cascade do |t|
     t.string "name", null: false, comment: "Nama unit partai"
     t.integer "unit_type", null: false, comment: "0=DPP, 1=DPW, 2=DPD, 3=DPC"
@@ -141,7 +163,11 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
     t.string "kp_name"
     t.string "sekjen_name"
     t.integer "sk_status", default: 0, null: false, comment: "0=no_sk, 1=sk_requested, 2=sk_blank_generated, 3=sk_uploaded, 4=sk_approved"
+    t.string "sk_prefix"
+    t.integer "sk_last_number", default: 0
+    t.bigint "kepengurusan_filled_by_id"
     t.index ["ancestry"], name: "index_party_units_on_ancestry"
+    t.index ["kepengurusan_filled_by_id"], name: "index_party_units_on_kepengurusan_filled_by_id"
     t.index ["parent_id"], name: "index_party_units_on_parent_id"
     t.index ["region_code", "unit_type"], name: "index_party_units_on_region_code_and_unit_type"
     t.index ["region_code"], name: "index_party_units_on_region_code"
@@ -178,10 +204,25 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
     t.text "notes", comment: "Notes from DPP or admin"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "sk_number"
+    t.date "sk_date"
     t.index ["party_unit_id", "status"], name: "index_sk_requests_on_party_unit_id_and_status"
     t.index ["party_unit_id"], name: "index_sk_requests_on_party_unit_id"
     t.index ["requested_by_id"], name: "index_sk_requests_on_requested_by_id"
     t.index ["status"], name: "index_sk_requests_on_status"
+  end
+
+  create_table "sk_templates", force: :cascade do |t|
+    t.string "name", null: false, comment: "Template name"
+    t.integer "template_type", default: 0, null: false, comment: "0=dpp_template, 1=dpw_template"
+    t.string "province_code", comment: "Province code for DPW templates, null for DPP"
+    t.text "template_content", comment: "HTML template content"
+    t.boolean "is_active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["is_active"], name: "index_sk_templates_on_is_active"
+    t.index ["template_type", "province_code"], name: "index_sk_templates_on_template_type_and_province_code", unique: true
+    t.index ["template_type"], name: "index_sk_templates_on_template_type"
   end
 
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
@@ -332,7 +373,7 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
     t.text "nik_encrypted", comment: "NIK encrypted with ActiveRecord::Encryption"
     t.text "phone_encrypted", comment: "Phone encrypted"
     t.text "address_encrypted", comment: "Address encrypted"
-    t.integer "role", default: 0, null: false, comment: "0=super_admin, 1=ketua_umum, 2=admin, 3=pengurus_inti, 4=pengurus, 5=staff"
+    t.integer "role", default: 0, null: false, comment: "0=super_admin, 1=ketua_umum, 2=sekretariat_pusat, 3=admin, 4=pengurus_inti, 5=pengurus, 6=staff"
     t.bigint "party_unit_id", comment: "Unit partai"
     t.string "reset_password_token"
     t.datetime "reset_password_sent_at"
@@ -369,6 +410,10 @@ ActiveRecord::Schema[8.0].define(version: 2025_12_31_023934) do
   add_foreign_key "exports", "users", column: "requested_by_id"
   add_foreign_key "members", "party_units"
   add_foreign_key "members", "users", column: "registered_by_id"
+  add_foreign_key "notifications", "party_units"
+  add_foreign_key "notifications", "users"
+  add_foreign_key "notifications", "users", column: "actor_id"
+  add_foreign_key "party_units", "party_units", column: "kepengurusan_filled_by_id"
   add_foreign_key "party_units", "party_units", column: "parent_id", on_delete: :restrict
   add_foreign_key "party_units", "regions"
   add_foreign_key "party_units", "users", column: "setup_completed_by_id"

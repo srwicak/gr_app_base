@@ -127,13 +127,6 @@ class HierarchyStatisticsService
   end
 
   def required_document_count
-    # Jumlah dokumen wajib berdasarkan tingkatan unit
-    case unit.unit_type.to_sym
-    when :dpp then 5
-    when :dpw then 4
-    when :dpd then 4
-    when :dpc then 3
-    else 3
-    end
+    Document.required_types_for(unit).count
   end
 end

@@ -22,6 +22,7 @@ Rails.application.routes.draw do
     member do
       post :validate
       post :validate_all
+      post :bulk_validate
       delete :invalidate
     end
   end
@@ -29,16 +30,38 @@ Rails.application.routes.draw do
   # Profile & Password Management
   namespace :profile do
     resource :password, only: %i[edit update], controller: 'passwords'
+    get 'password', to: redirect('/profile/password/edit')
   end
 
   # Health check endpoint for Docker
   get 'up' => 'rails/health#show', as: :rails_health_check
   get 'stress_cpu', to: 'home#stress_cpu'
 
+  # Notifications (real-time)
+  resources :notifications, only: [:index] do
+    member do
+      post :mark_as_read
+      delete :dismiss
+    end
+    collection do
+      get :unread_count
+      post :mark_all_as_read
+    end
+  end
+
   # Cross-Unit Management (for DPP & DPW)
   resources :cross_unit_management, only: [:index] do
     collection do
       get :units_by_parent # AJAX endpoint for cascading dropdown
+      get :unit_details    # AJAX endpoint for unit status details
+    end
+  end
+
+  # DNAGR Lookup (for member registration)
+  resources :dnagr_lookups, only: [:show] do
+    collection do
+      post :validate
+      post :batch
     end
   end
 
@@ -54,8 +77,13 @@ Rails.application.routes.draw do
       post :request_sk           # Unit requests SK
       get :download_blank_sk     # DPP downloads blank SK
       post :upload_signed_sk     # DPP uploads signed SK
+      post :save_sk_details      # Save SK Number & Date
     end
-    resources :members, only: %i[index new create edit update destroy]
+    resources :members, only: %i[index new create edit update destroy] do
+      collection do
+        get :check_nik
+      end
+    end
     resources :documents do
       member do
         post :approve
@@ -70,6 +98,19 @@ Rails.application.routes.draw do
 
     resource :statistics, only: [:show] do
       post :recalculate
+    end
+  end
+
+  # SK Settings (Template & Numbering Management for DPP/DPW)
+  resources :sk_settings, only: %i[index create update]
+
+  # SK Management Console (Todo List for DPP/DPW Admin)
+  resources :sk_admins, only: %i[index show] do
+    member do
+      get :process_request # Show processing page (alias for show)
+    end
+    collection do
+      get :registry # List all SK with links to blank/signed files
     end
   end
 

@@ -33,8 +33,8 @@ class UpdateUnitStatsJob < ApplicationJob
     # Find or create statistic record
     stat = unit.statistic || unit.create_statistic!
 
-    # Recalculate all statistics
-    stat.recalculate!
+    # Recalculate hierarchy statistics (includes members/docs and child completion)
+    stat.recalculate_hierarchy!
   rescue StandardError => e
     Rails.logger.error("Failed to update stats for PartyUnit ##{unit.id}: #{e.message}")
     raise # Re-raise to trigger retry

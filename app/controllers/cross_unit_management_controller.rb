@@ -32,6 +32,33 @@ class CrossUnitManagementController < ApplicationController
     render json: units.map { |u| { id: u.id, name: u.name, unit_type: u.unit_type } }
   end
 
+  # GET /cross_unit_management/unit_details
+  # AJAX endpoint for getting unit status details
+  def unit_details
+    unit = PartyUnit.find(params[:id])
+
+    # Check authorization
+    unless current_user.can_manage_unit?(unit)
+      render json: { error: 'Unauthorized' }, status: :forbidden
+      return
+    end
+
+    render json: {
+      id: unit.id,
+      name: unit.name,
+      unit_type: unit.unit_type,
+      region_name: unit.region&.name,
+      members_count: unit.members.count,
+      women_count: unit.members.where(gender: :female).count,
+      documents_count: unit.documents.count,
+      documents_approved: unit.documents.approved.count,
+      sk_status: unit.sk_status,
+      readiness: unit.statistic&.readiness_percentage&.round(1) || 0,
+      kepengurusan_complete: unit.kepengurusan_complete?,
+      filled_by: unit.kepengurusan_filled_by&.name
+    }
+  end
+
   private
 
   def ensure_can_manage_cross_unit

@@ -143,6 +143,77 @@
       <!-- User Menu -->
       <div class="hidden md:block">
         <div class="ml-4 flex items-center md:ml-6">
+          <!-- Notification Bell -->
+          <div class="relative mr-3" data-controller="notifications">
+            <button type="button" 
+                    data-action="click->notifications#toggle"
+                    class="relative p-2 rounded-lg text-white hover:bg-orange-700/50 transition-all duration-200"
+                    aria-label="Notifikasi">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+              </svg>
+              <!-- Unread Badge -->
+              <% unread_count = current_user&.notifications&.unread&.count || 0 %>
+              <% if unread_count > 0 %>
+                <span class="absolute top-0 right-0 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold leading-none text-white transform translate-x-1/2 -translate-y-1/2 bg-red-600 rounded-full"
+                      data-notifications-target="badge">
+                  <%= unread_count > 9 ? '9+' : unread_count %>
+                </span>
+              <% end %>
+            </button>
+            
+            <!-- Notification Dropdown -->
+            <div data-notifications-target="dropdown"
+                 class="hidden absolute right-0 mt-2 w-80 sm:w-96 rounded-xl shadow-xl bg-white ring-1 ring-black ring-opacity-5 z-50">
+              <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between">
+                <h3 class="text-sm font-semibold text-gray-900">Notifikasi</h3>
+                <% if unread_count > 0 %>
+                  <%= link_to mark_all_as_read_notifications_path, 
+                      data: { turbo_method: :post },
+                      class: "text-xs text-orange-600 hover:text-orange-700" do %>
+                    Tandai semua dibaca
+                  <% end %>
+                <% end %>
+              </div>
+              
+              <div class="max-h-80 overflow-y-auto">
+                <% notifications = current_user&.notifications&.not_dismissed&.recent&.limit(10) || [] %>
+                <% if notifications.any? %>
+                  <% notifications.each do |notification| %>
+                    <a href="<%= notification.action_url || '#' %>" 
+                       class="block px-4 py-3 hover:bg-orange-50 border-b border-gray-50 <%= notification.read? ? 'bg-white' : 'bg-orange-50/50' %>">
+                      <div class="flex items-start gap-3">
+                        <div class="flex-shrink-0 w-2 h-2 mt-2 rounded-full <%= notification.read? ? 'bg-gray-300' : 'bg-orange-500' %>"></div>
+                        <div class="flex-1 min-w-0">
+                          <p class="text-sm font-medium text-gray-900 truncate"><%= notification.title %></p>
+                          <p class="text-xs text-gray-500 line-clamp-2"><%= notification.message %></p>
+                          <p class="text-xs text-gray-400 mt-1">
+                            <%= time_ago_in_words(notification.created_at) %>
+                          </p>
+                        </div>
+                      </div>
+                    </a>
+                  <% end %>
+                <% else %>
+                  <div class="px-4 py-8 text-center text-gray-500">
+                    <svg class="w-12 h-12 mx-auto text-gray-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                    </svg>
+                    <p class="text-sm">Tidak ada notifikasi</p>
+                  </div>
+                <% end %>
+              </div>
+              
+              <% if notifications.any? %>
+                <div class="px-4 py-2 border-t border-gray-100">
+                  <%= link_to notifications_path, class: "block text-center text-sm text-orange-600 hover:text-orange-700" do %>
+                    Lihat semua notifikasi
+                  <% end %>
+                </div>
+              <% end %>
+            </div>
+          </div>
+          
           <div class="relative ml-3" data-controller="dropdown">
             <button type="button" 
                     data-action="click->dropdown#toggle"
@@ -175,7 +246,7 @@
                 </span>
               </div>
               
-              <%= link_to profile_password_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 transition-colors", role: "menuitem" do %>
+              <%= link_to edit_profile_password_path, class: "block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 transition-colors", role: "menuitem" do %>
                 <span class="flex items-center gap-2">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
@@ -240,6 +311,16 @@
             Kelola Pengguna
           </div>
           
+          <%# SK Management Menu for DPP/DPW %>
+      <% if current_user.can_manage_sk_requests? %>
+        <%= link_to sk_admins_path, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-base font-medium text-white #{request.path.start_with?(sk_admins_path) ? 'bg-orange-800' : 'hover:bg-orange-600'}" do %>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"/>
+          </svg>
+          Manajemen SK
+        <% end %>
+      <% end %>
+      
           <%= link_to users_path, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-base font-medium text-white #{request.path == users_path ? 'bg-orange-800' : 'hover:bg-orange-600'}" do %>
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
@@ -284,7 +365,7 @@
         </div>
       </div>
       <div class="mt-3 px-2 space-y-1">
-        <%= link_to profile_password_path, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-base font-medium text-orange-200 hover:text-white hover:bg-orange-600" do %>
+        <%= link_to edit_profile_password_path, class: "flex items-center gap-2 px-3 py-2 rounded-lg text-base font-medium text-orange-200 hover:text-white hover:bg-orange-600" do %>
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
           </svg>

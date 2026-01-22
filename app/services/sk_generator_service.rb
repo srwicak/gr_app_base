@@ -1,9 +1,12 @@
 class SkGeneratorService
   include ActionView::Helpers::NumberHelper
 
-  def initialize(target_unit)
+  def initialize(target_unit, sk_number: nil, sk_date: nil)
     @target_unit = target_unit
     @issuer_unit = determine_issuer
+    @template = find_template
+    @sk_number_override = sk_number
+    @sk_date_override = sk_date
   end
 
   def generate_pdf
@@ -30,7 +33,25 @@ class SkGeneratorService
     end
   end
 
+  # Generate HTML content using template
+  def generate_html
+    return default_html_content unless @template
+
+    @template.generate_content(
+      party_unit: @target_unit,
+      members: @target_unit.members,
+      sk_number: sk_number
+    )
+  end
+
+  # Get the template being used
+  attr_reader :template
+
   private
+
+  def find_template
+    SkTemplate.for_unit(@target_unit)
+  end
 
   def determine_issuer
     # Rules:
@@ -49,6 +70,8 @@ class SkGeneratorService
   end
 
   def sk_number
+    return @sk_number_override if @sk_number_override.present?
+
     # Format: SK-[ISSUER_CODE]/[SEQ]/[YEAR]
     # This is a placeholder logic.
     year = Time.current.year
@@ -141,19 +164,22 @@ class SkGeneratorService
       ]
     end
 
-    pdf.table(data, header: true, width: pdf.bounds.width) do
+    pdf.table(data, header: true, width: pdf.bounds.width,
+                    column_widths: { 0 => 30, 1 => 170, 2 => 140, 3 => 135.28 }) do
       row(0).style(font_style: :bold, background_color: 'eeeeee')
-      columns(0).width = 30   # No
-      columns(1).width = 150  # Nama
-      columns(2).width = 120  # Jabatan
-      columns(3).width = 130  # NIK
     end
     pdf.move_down 30
   end
 
   def draw_signature(pdf)
+    date_str = if @sk_date_override.present?
+                 I18n.l(@sk_date_override, format: :long)
+               else
+                 I18n.l(Date.today, format: :long)
+               end
+
     pdf.text "Ditetapkan di: #{@issuer_unit.region&.name || 'Jakarta'}"
-    pdf.text "Pada Tanggal: #{Date.today.strftime('%d %B %Y')}"
+    pdf.text "Pada Tanggal: #{date_str}"
     pdf.move_down 20
 
     # Signature Block
@@ -193,5 +219,16 @@ class SkGeneratorService
 
     pdf.text kp_name.upcase, align: :right, style: :bold, mode: :fill
     pdf.text 'KETUA', align: :right, style: :bold
+  end
+
+  def default_html_content
+    <<~HTML
+      <div class="sk-document">
+        <h1>SURAT KEPUTUSAN</h1>
+        <h2>TENTANG PENGESAHAN PENGURUS #{@target_unit.name.upcase}</h2>
+        <p>Nomor: #{sk_number}</p>
+        <p>Ditetapkan pada: #{I18n.l(Date.current, format: :long)}</p>
+      </div>
+    HTML
   end
 end

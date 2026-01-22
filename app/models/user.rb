@@ -47,13 +47,17 @@ class User < ApplicationRecord
   encrypts :nik_encrypted, :phone_encrypted, :address_encrypted, deterministic: false
 
   # Enums - RBAC Role Structure
+  # Hierarchy: super_admin > ketua_umum > sekretariat_pusat > admin > pengurus_inti > pengurus > staff
+  # DPP-only roles: super_admin, ketua_umum, sekretariat_pusat
+  # Per-level roles: admin, pengurus_inti, pengurus, staff
   enum :role, {
-    super_admin: 0,      # Super Administrator - highest access, can create other super_admins
-    ketua_umum: 1,       # Ketua Umum organisasi
-    admin: 2,            # Administrator
-    pengurus_inti: 3,    # Pengurus Inti
-    pengurus: 4,         # Pengurus biasa
-    staff: 5             # Staff operasional
+    super_admin: 0,        # DPP only - full access to everything
+    ketua_umum: 1,         # DPP only - view all levels (read-only management)
+    sekretariat_pusat: 2,  # DPP only - manage all levels down
+    admin: 3,              # Each level - manage own level and below
+    pengurus_inti: 4,      # Core committee
+    pengurus: 5,           # Regular committee
+    staff: 6               # Operational staff
   }, prefix: true
 
   # Associations
@@ -61,6 +65,8 @@ class User < ApplicationRecord
   has_many :registered_members, class_name: 'Member', foreign_key: :registered_by_id, dependent: :nullify
   has_many :uploaded_documents, class_name: 'Document', foreign_key: :uploaded_by_id, dependent: :nullify
   has_many :audit_logs, dependent: :destroy
+  has_many :notifications, dependent: :destroy
+  has_many :triggered_notifications, class_name: 'Notification', foreign_key: :actor_id, dependent: :nullify
 
   # Validations
   validates :user_id, presence: true, uniqueness: true
@@ -84,31 +90,44 @@ class User < ApplicationRecord
     full_name
   end
 
-  def can_manage_unit?(unit)
-    return true if super_admin? || ketua_umum? # DPP admins can manage all
+  # Check if user can VIEW a unit (read-only access)
+  def can_view_unit?(unit)
+    return true if super_admin? || ketua_umum? || sekretariat_pusat? # DPP management can view all
     return false if party_unit.nil?
 
-    # Check if user is in DPP (can manage all units)
-    return true if party_unit.unit_type_dpp?
+    # Can always view own unit
+    return true if party_unit.id == unit.id
 
-    # Check if user is in DPW and managing DPD/DPC within their region
-    if party_unit.unit_type_dpw?
-      # Can manage own unit
-      return true if party_unit.id == unit.id
-      # Can manage DPD and DPC that are descendants
-      return true if (unit.unit_type_dpd? || unit.unit_type_dpc?) && unit.ancestor_ids.include?(party_unit.id)
-    end
+    # Admin can view own unit and descendants
+    return true if admin? && is_ancestor_of?(unit)
 
-    # Check if user is in DPD and managing DPC within their region
-    if party_unit.unit_type_dpd?
-      # Can manage own unit
-      return true if party_unit.id == unit.id
-      # Can manage DPC that are descendants
-      return true if unit.unit_type_dpc? && unit.ancestor_ids.include?(party_unit.id)
-    end
+    false
+  end
 
-    # Default: user can only manage their own unit
-    party_unit.id == unit.id
+  # Check if user can MANAGE a unit (write access)
+  def can_manage_unit?(unit)
+    # Super Admin and Sekretariat Pusat can manage everything
+    return true if super_admin? || sekretariat_pusat?
+
+    # Ketua Umum is VIEW-ONLY - cannot manage
+    return false if ketua_umum?
+
+    return false if party_unit.nil?
+
+    # 1. Can manage own unit if role is at least pengurus
+    return admin? || pengurus_inti? || pengurus? if party_unit.id == unit.id
+
+    # 2. Admin and Pengurus Inti can manage descendant units (downward only)
+    return is_ancestor_of?(unit) if admin? || pengurus_inti?
+
+    false
+  end
+
+  # Helper: check if user's unit is ancestor of given unit
+  def is_ancestor_of?(unit)
+    return false if party_unit.nil?
+
+    unit.ancestor_ids.include?(party_unit.id)
   end
 
   def can_create_member_for?(unit)
@@ -124,10 +143,15 @@ class User < ApplicationRecord
   end
 
   def can_manage_sk_requests?
-    # Only DPP users can manage SK requests
     return false if party_unit.nil?
 
-    party_unit.unit_type_dpp? && (super_admin? || ketua_umum? || admin?)
+    # DPP manages SK for DPW and DPD
+    return true if party_unit.unit_type_dpp? && (super_admin? || sekretariat_pusat? || admin?)
+
+    # DPW manages SK for DPC
+    return true if party_unit.unit_type_dpw? && (admin? || pengurus_inti?)
+
+    false
   end
 
   def unlock_access!
@@ -141,6 +165,10 @@ class User < ApplicationRecord
 
   def ketua_umum?
     role_ketua_umum?
+  end
+
+  def sekretariat_pusat?
+    role_sekretariat_pusat?
   end
 
   def admin?
@@ -159,15 +187,25 @@ class User < ApplicationRecord
     role_staff?
   end
 
-  # Check if user has admin-level access (super_admin or ketua_umum)
+  # Check if this is a DPP-only role
+  def dpp_only_role?
+    super_admin? || ketua_umum? || sekretariat_pusat?
+  end
+
+  # Check if user has admin-level access (full management capability)
   def admin_access?
-    super_admin? || ketua_umum?
+    super_admin? || sekretariat_pusat?
+  end
+
+  # Check if user has view-all access (can see all levels)
+  def view_all_access?
+    super_admin? || ketua_umum? || sekretariat_pusat?
   end
 
   # Legacy method for backward compatibility with navbar
   # Users who can manage other users
   def manager?
-    super_admin? || ketua_umum? || admin? || pengurus_inti? || pengurus?
+    super_admin? || sekretariat_pusat? || admin?
   end
 
   def initials
@@ -203,7 +241,10 @@ class User < ApplicationRecord
     # for hierarchical user creation. For now, use simple pattern.
     # Format: [ROLE_PREFIX]-[SEQUENCE]
     prefix = case role
-             when 'super_admin', 'ketua_umum', 'admin' then 'ADM'
+             when 'super_admin' then 'SADM'
+             when 'ketua_umum' then 'KU'
+             when 'sekretariat_pusat' then 'SEKPUS'
+             when 'admin' then 'ADM'
              when 'pengurus_inti' then 'PI'
              when 'pengurus' then 'PNG'
              else 'STF'

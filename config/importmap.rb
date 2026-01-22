@@ -9,6 +9,7 @@ pin '@hotwired/stimulus-loading', to: 'stimulus-loading.js', preload: true
 pin '@rails/activestorage', to: 'activestorage.esm.js'
 pin '@rails/actiontext', to: 'actiontext.esm.js'
 pin 'trix'
+pin '@rails/actioncable', to: 'actioncable.esm.js'
 
 # Pin all controllers
 pin_all_from 'app/javascript/controllers', under: 'controllers'

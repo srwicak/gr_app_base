@@ -12,20 +12,27 @@
           </svg>
           Kelola Struktur Unit
         </h2>
-        <p class="mt-1 text-sm text-gray-600">Kelola kepengurusan unit di bawah <%= current_user.party_unit&.name %></p>
+        <p class="mt-1 text-sm text-gray-600">
+          Bantu unit dalam mengisi kepengurusan dan dokumen dari <%= current_user.party_unit&.name %>
+        </p>
       </div>
 
       <div class="px-6 py-6">
         <!-- Step 1: Select Level -->
         <div class="mb-6">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">1. Pilih Level Unit</h3>
+          <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-sm font-bold">1</span>
+            Pilih Level Unit
+          </h3>
           <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <button type="button" id="level-dpw" 
-                    class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
-                    data-level="dpw">
-              <div class="font-semibold text-gray-900">DPW (Provinsi)</div>
-              <div class="text-sm text-gray-600">Dewan Pimpinan Wilayah</div>
-            </button>
+            <% unless current_user.party_unit&.unit_type_dpw? %>
+              <button type="button" id="level-dpw" 
+                      class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
+                      data-level="dpw">
+                <div class="font-semibold text-gray-900">DPW (Provinsi)</div>
+                <div class="text-sm text-gray-600">Dewan Pimpinan Wilayah</div>
+              </button>
+            <% end %>
             <button type="button" id="level-dpd" 
                     class="level-btn px-4 py-3 border-2 border-gray-300 rounded-lg text-left hover:border-orange-500 transition-colors"
                     data-level="dpd">
@@ -43,8 +50,28 @@
 
         <!-- Step 2: Select Unit (Dynamic based on level) -->
         <div id="unit-selector" class="mb-6 hidden">
-          <h3 class="text-lg font-semibold text-gray-900 mb-4">2. Pilih Unit</h3>
+          <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-sm font-bold">2</span>
+            Pilih Unit
+          </h3>
           
+          <!-- Search Input -->
+          <div class="mb-4">
+            <div class="relative w-full md:w-1/2">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                <svg class="h-5 w-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                </svg>
+              </div>
+              <input 
+                type="text"
+                id="unit-search"
+                placeholder="Cari nama unit..."
+                class="block w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:border-transparent"
+              >
+            </div>
+          </div>
+
           <!-- Filter by Province (for DPD and DPC) -->
           <div id="province-filter" class="mb-4 hidden">
             <label class="block text-sm font-medium text-gray-700 mb-2">Filter Provinsi</label>
@@ -79,49 +106,96 @@
           </div>
         </div>
 
-        <!-- Selected Unit Info -->
+        <!-- Step 3: Selected Unit Actions -->
         <div id="selected-unit-info" class="hidden">
-          <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
-            <h4 class="font-semibold text-blue-900 mb-1" id="info-unit-name"></h4>
-            <p class="text-sm text-blue-700" id="info-unit-type"></p>
-            <p class="text-sm text-blue-600" id="info-unit-region"></p>
+          <h3 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center text-sm font-bold">3</span>
+            Kelola Unit
+          </h3>
+          
+          <!-- Unit Status Card -->
+          <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg p-5 mb-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+              <div>
+                <h4 class="text-xl font-bold text-blue-900" id="info-unit-name"></h4>
+                <p class="text-sm text-blue-700" id="info-unit-type"></p>
+                <p class="text-sm text-blue-600" id="info-unit-region"></p>
+                <div id="info-filled-by" class="hidden mt-2">
+                  <span class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-200 text-blue-800">
+                    <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                    </svg>
+                    <span id="info-filled-by-text"></span>
+                  </span>
+                </div>
+              </div>
+              
+              <!-- Status Stats -->
+              <div class="flex flex-wrap gap-4 text-center">
+                <div class="bg-white/80 rounded-lg px-4 py-2 shadow-sm">
+                  <div class="text-2xl font-bold text-gray-900" id="info-members">-</div>
+                  <div class="text-xs text-gray-600">Anggota</div>
+                </div>
+                <div class="bg-white/80 rounded-lg px-4 py-2 shadow-sm">
+                  <div class="text-2xl font-bold text-gray-900" id="info-women">-</div>
+                  <div class="text-xs text-gray-600">Perempuan</div>
+                </div>
+                <div class="bg-white/80 rounded-lg px-4 py-2 shadow-sm">
+                  <div class="text-2xl font-bold text-gray-900" id="info-docs">-</div>
+                  <div class="text-xs text-gray-600">Dokumen</div>
+                </div>
+                <div class="bg-white/80 rounded-lg px-4 py-2 shadow-sm">
+                  <div class="text-2xl font-bold text-gray-900" id="info-readiness">-</div>
+                  <div class="text-xs text-gray-600">Kesiapan</div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- SK Status Badge -->
+            <div class="mt-4 pt-4 border-t border-blue-200">
+              <div class="flex items-center gap-2">
+                <span class="text-sm text-blue-800 font-medium">Status SK:</span>
+                <span id="info-sk-status" class="px-2 py-1 rounded-full text-xs font-semibold bg-gray-200 text-gray-700">-</span>
+                <span id="info-kepengurusan-status" class="hidden px-2 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">✓ Kepengurusan Lengkap</span>
+              </div>
+            </div>
           </div>
 
           <!-- Action Buttons -->
-          <div class="flex flex-wrap gap-3">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
             <button id="btn-manage-members" 
-                    class="px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors flex items-center gap-2">
+                    class="flex items-center justify-center gap-2 px-4 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
               </svg>
               Kelola Kepengurusan
             </button>
             
+            <button id="btn-manage-documents" 
+                    class="flex items-center justify-center gap-2 px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+              </svg>
+              Kelola Dokumen
+            </button>
+            
             <button id="btn-view-unit" 
-                    class="px-4 py-2 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors flex items-center gap-2">
+                    class="flex items-center justify-center gap-2 px-4 py-3 bg-white border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors font-medium">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
               </svg>
-              Lihat Dashboard Unit
+              Lihat Dashboard
             </button>
 
-            <!-- SK Download/Upload Buttons (DPP Only) -->
+            <!-- SK Buttons (DPP Only) -->
             <% if current_user.can_manage_sk_requests? %>
               <button id="btn-download-sk" 
-                      class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2">
+                      class="flex items-center justify-center gap-2 px-4 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors font-medium">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                 </svg>
-                Download SK Kosong
-              </button>
-
-              <button id="btn-upload-sk" 
-                      class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors flex items-center gap-2">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
-                </svg>
-                Upload SK Bertanda Tangan
+                Download SK
               </button>
             <% end %>
           </div>
@@ -129,26 +203,27 @@
       </div>
     </div>
 
-    <!-- Quick Access Cards (for DPP only) -->
+    <!-- Quick Stats Summary -->
     <% if current_user.party_unit&.unit_type_dpp? %>
-      <div class="mt-8">
-        <h3 class="text-lg font-semibold text-gray-900 mb-4">Akses Cepat - DPW</h3>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          <% PartyUnit.where(unit_type: :dpw).limit(6).each do |dpw| %>
-            <div class="bg-white rounded-lg shadow-md hover:shadow-lg transition-shadow overflow-hidden">
-              <div class="p-5">
-                <h4 class="font-semibold text-gray-900 mb-1"><%= dpw.name %></h4>
-                <p class="text-sm text-gray-600 mb-4"><%= dpw.region&.name %></p>
-                <%= link_to new_party_unit_member_path(dpw), 
-                            class: 'inline-flex items-center px-4 py-2 bg-orange-600 text-white text-sm rounded-lg hover:bg-orange-700 transition-colors' do %>
-                  <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                  </svg>
-                  Kelola Kepengurusan
-                <% end %>
-              </div>
-            </div>
-          <% end %>
+      <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h3 class="text-lg font-semibold text-gray-900 mb-4">Ringkasan</h3>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="text-center p-4 bg-gray-50 rounded-lg">
+            <div class="text-3xl font-bold text-orange-600"><%= PartyUnit.where(unit_type: :dpw).count %></div>
+            <div class="text-sm text-gray-600">Total DPW</div>
+          </div>
+          <div class="text-center p-4 bg-gray-50 rounded-lg">
+            <div class="text-3xl font-bold text-blue-600"><%= PartyUnit.where(unit_type: :dpd).count %></div>
+            <div class="text-sm text-gray-600">Total DPD</div>
+          </div>
+          <div class="text-center p-4 bg-gray-50 rounded-lg">
+            <div class="text-3xl font-bold text-green-600"><%= PartyUnit.where(unit_type: :dpc).count %></div>
+            <div class="text-sm text-gray-600">Total DPC</div>
+          </div>
+          <div class="text-center p-4 bg-gray-50 rounded-lg">
+            <div class="text-3xl font-bold text-purple-600"><%= SkRequest.where(status: :pending).count %></div>
+            <div class="text-sm text-gray-600">SK Pending</div>
+          </div>
         </div>
       </div>
     <% end %>
@@ -170,8 +245,13 @@ document.addEventListener('DOMContentLoaded', function() {
   const selectProvince = document.getElementById('select-province');
   const selectDpdFilter = document.getElementById('select-dpd-filter');
   const selectedUnitInfo = document.getElementById('selected-unit-info');
+  const unitSearch = document.getElementById('unit-search');
+  
+  // Buttons
   const btnManageMembers = document.getElementById('btn-manage-members');
+  const btnManageDocuments = document.getElementById('btn-manage-documents');
   const btnViewUnit = document.getElementById('btn-view-unit');
+  const btnDownloadSk = document.getElementById('btn-download-sk');
 
   // Level selection
   levelButtons.forEach(btn => {
@@ -183,6 +263,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
   function selectLevel(level) {
     selectedLevel = level;
+    selectedUnitId = null;
+    selectedUnitInfo.classList.add('hidden');
     
     // Update button styles
     levelButtons.forEach(btn => {
@@ -233,8 +315,9 @@ document.addEventListener('DOMContentLoaded', function() {
     
     units.forEach(unit => {
       const card = document.createElement('div');
-      card.className = 'bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer hover:border-orange-500 hover:shadow-md transition-all';
+      card.className = 'unit-card bg-white border-2 border-gray-200 rounded-lg p-4 cursor-pointer hover:border-orange-500 hover:shadow-md transition-all';
       card.dataset.unitId = unit.id;
+      card.dataset.unitName = unit.name.toLowerCase();
       
       card.innerHTML = `
         <h4 class="font-semibold text-gray-900">${unit.name}</h4>
@@ -253,7 +336,7 @@ document.addEventListener('DOMContentLoaded', function() {
     selectedUnitId = unit.id;
     
     // Update card styles
-    document.querySelectorAll('#unit-list > div').forEach(card => {
+    document.querySelectorAll('.unit-card').forEach(card => {
       if (card.dataset.unitId == unit.id) {
         card.classList.remove('border-gray-200');
         card.classList.add('border-orange-500', 'bg-orange-50');
@@ -263,30 +346,84 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
     
-    // Show selected unit info
+    // Show selected unit info with loading state
     selectedUnitInfo.classList.remove('hidden');
     document.getElementById('info-unit-name').textContent = unit.name;
     document.getElementById('info-unit-type').textContent = `Tipe: ${unit.unit_type.toUpperCase()}`;
     
+    // Fetch detailed unit info
+    fetch(`/cross_unit_management/unit_details?id=${unit.id}`)
+      .then(res => res.json())
+      .then(data => {
+        document.getElementById('info-unit-region').textContent = data.region_name || '';
+        document.getElementById('info-members').textContent = data.members_count;
+        document.getElementById('info-women').textContent = data.women_count;
+        document.getElementById('info-docs').textContent = `${data.documents_approved}/${data.documents_count}`;
+        document.getElementById('info-readiness').textContent = `${data.readiness}%`;
+        
+        // SK Status
+        const skStatusEl = document.getElementById('info-sk-status');
+        const skStatusMap = {
+          'no_sk': { text: 'Belum Ada', class: 'bg-gray-200 text-gray-700' },
+          'sk_requested': { text: 'Menunggu', class: 'bg-yellow-100 text-yellow-800' },
+          'sk_blank_generated': { text: 'Draft', class: 'bg-blue-100 text-blue-800' },
+          'sk_uploaded': { text: 'Ditandatangani', class: 'bg-purple-100 text-purple-800' },
+          'sk_approved': { text: 'Selesai', class: 'bg-green-100 text-green-800' }
+        };
+        const status = skStatusMap[data.sk_status] || skStatusMap['no_sk'];
+        skStatusEl.textContent = status.text;
+        skStatusEl.className = `px-2 py-1 rounded-full text-xs font-semibold ${status.class}`;
+        
+        // Kepengurusan complete badge
+        const kepengurusanEl = document.getElementById('info-kepengurusan-status');
+        if (data.kepengurusan_complete) {
+          kepengurusanEl.classList.remove('hidden');
+        } else {
+          kepengurusanEl.classList.add('hidden');
+        }
+        
+        // Filled by badge
+        const filledByEl = document.getElementById('info-filled-by');
+        if (data.filled_by) {
+          filledByEl.classList.remove('hidden');
+          document.getElementById('info-filled-by-text').textContent = `Diisi oleh ${data.filled_by}`;
+        } else {
+          filledByEl.classList.add('hidden');
+        }
+      });
+    
     // Update button actions
     btnManageMembers.onclick = () => window.location.href = `/party_units/${unit.id}/members/new`;
+    btnManageDocuments.onclick = () => window.location.href = `/party_units/${unit.id}/documents`;
     btnViewUnit.onclick = () => window.location.href = `/dashboard/unit/${unit.id}`;
-    
-    // SK buttons (if they exist - DPP only)
-    const btnDownloadSk = document.getElementById('btn-download-sk');
-    const btnUploadSk = document.getElementById('btn-upload-sk');
     
     if (btnDownloadSk) {
       btnDownloadSk.onclick = () => window.location.href = `/party_units/${unit.id}/download_blank_sk`;
     }
-    
-    if (btnUploadSk) {
-      btnUploadSk.onclick = () => {
-        // For upload, we need a form - let's redirect to dashboard where upload form is
-        window.location.href = `/dashboard/unit/${unit.id}#sk-section`;
-      };
-    }
   }
+
+  // Search functionality
+  unitSearch.addEventListener('input', function() {
+    const query = this.value.toLowerCase();
+    const cards = document.querySelectorAll('.unit-card');
+    let visibleCount = 0;
+    
+    cards.forEach(card => {
+      const name = card.dataset.unitName;
+      if (name.includes(query)) {
+        card.style.display = '';
+        visibleCount++;
+      } else {
+        card.style.display = 'none';
+      }
+    });
+    
+    if (visibleCount === 0) {
+      unitListEmpty.classList.remove('hidden');
+    } else {
+      unitListEmpty.classList.add('hidden');
+    }
+  });
 
   // Province filter for DPD/DPC
   selectProvince.addEventListener('change', function() {
@@ -323,9 +460,6 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!selectedLevel || !allUnits[selectedLevel]) return;
     
     let filtered = allUnits[selectedLevel];
-    
-    const dpwId = selectProvince.value;
-    const dpdId = selectDpdFilter.value;
     
     // Apply filters (simplified - in production, fetch filtered data from server)
     displayUnits(filtered);

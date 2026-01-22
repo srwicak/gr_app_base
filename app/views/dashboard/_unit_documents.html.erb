@@ -1,0 +1,118 @@
+<%# Unit Documents Section - Shows documents for a specific unit with optional validation controls %>
+<%# Expects: @child_unit, @documents, @required_types, @documents_by_type, @can_validate %>
+
+<div class="bg-white rounded-lg shadow-md mb-6">
+  <div class="p-6 border-b border-gray-200">
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="text-lg font-semibold text-gray-900">Dokumen Unit</h2>
+        <p class="text-sm text-gray-600 mt-1">
+          <%= @documents.count %>/<%= @required_types.count %> dokumen terupload
+        </p>
+      </div>
+      <% if @can_validate && @documents.where(is_manually_validated: false).any? %>
+        <span class="px-3 py-1 text-xs font-medium rounded-full bg-yellow-100 text-yellow-800">
+          <%= @documents.where(is_manually_validated: false).count %> perlu validasi
+        </span>
+      <% elsif @documents.count >= @required_types.count && @documents.all?(&:manually_validated?) %>
+        <span class="px-3 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">
+          ✓ Semua Tervalidasi
+        </span>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @documents.empty? %>
+    <div class="p-8 text-center text-gray-500">
+      <svg class="mx-auto h-12 w-12 text-gray-400 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+      </svg>
+      <p class="text-lg font-medium">Belum ada dokumen</p>
+      <p class="text-sm">Unit ini belum mengupload dokumen apapun.</p>
+    </div>
+  <% else %>
+    <%# Document Checklist %>
+    <div class="p-4">
+      <h3 class="text-sm font-medium text-gray-700 mb-3">Dokumen Wajib</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+        <% @required_types.each do |doc_type| %>
+          <% uploaded_doc = @documents_by_type[doc_type.to_s]&.first %>
+          <div class="flex items-center p-3 rounded-lg border <%= uploaded_doc ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50' %>">
+            <% if uploaded_doc %>
+              <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center 
+                          <%= uploaded_doc.manually_validated? ? 'bg-green-500' : 'bg-yellow-400' %> text-white">
+                <% if uploaded_doc.manually_validated? %>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                  </svg>
+                <% else %>
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                  </svg>
+                <% end %>
+              </div>
+            <% else %>
+              <div class="flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center bg-gray-300 text-white">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+              </div>
+            <% end %>
+            <div class="ml-3 flex-1 min-w-0">
+              <p class="text-sm font-medium text-gray-900 truncate">
+                <%= doc_type.to_s.humanize %>
+              </p>
+              <p class="text-xs text-gray-500">
+                <% if uploaded_doc %>
+                  <% if uploaded_doc.manually_validated? %>
+                    Tervalidasi
+                  <% else %>
+                    Perlu validasi
+                  <% end %>
+                <% else %>
+                  Belum diupload
+                <% end %>
+              </p>
+            </div>
+            <% if uploaded_doc && uploaded_doc.file.attached? %>
+              <%= link_to rails_blob_path(uploaded_doc.file, disposition: :inline), 
+                  target: "_blank",
+                  class: "ml-2 text-orange-600 hover:text-orange-800" do %>
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </div>
+
+    <%# Validation Controls (for parent users) %>
+    <% if @can_validate %>
+      <div class="p-4 border-t border-gray-200 bg-gray-50">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-medium text-gray-700">Validasi Dokumen</h3>
+            <p class="text-xs text-gray-500 mt-1">
+              Sebagai unit induk, Anda dapat memvalidasi dokumen unit ini
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <% pending_count = @documents.where(is_manually_validated: false).count %>
+            <% if pending_count > 0 %>
+              <%= button_to "Validasi Semua (#{pending_count})", 
+                  validate_all_document_validation_path(@child_unit), 
+                  method: :post,
+                  class: "inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-green-600 rounded-md hover:bg-green-700",
+                  data: { turbo_confirm: "Validasi semua #{pending_count} dokumen yang belum tervalidasi?" } %>
+            <% end %>
+            <%= link_to "Lihat Detail →", document_validation_path(@child_unit), 
+                class: "inline-flex items-center px-4 py-2 text-sm font-medium text-orange-600 bg-orange-100 rounded-md hover:bg-orange-200" %>
+          </div>
+        </div>
+      </div>
+    <% end %>
+  <% end %>
+</div>

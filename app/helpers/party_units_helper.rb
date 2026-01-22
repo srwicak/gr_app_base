@@ -4,12 +4,12 @@ module PartyUnitsHelper
   # SK Status badge color helper
   def sk_status_badge_class(party_unit)
     case party_unit.sk_status.to_sym
-    when :no_sk then 'secondary'
-    when :sk_requested then 'warning'
-    when :sk_blank_generated then 'info'
-    when :sk_uploaded then 'primary'
-    when :sk_approved then 'success'
-    else 'secondary'
+    when :no_sk then 'gray'
+    when :sk_requested then 'yellow'
+    when :sk_blank_generated then 'blue'
+    when :sk_uploaded then 'indigo'
+    when :sk_approved then 'green'
+    else 'gray'
     end
   end
 

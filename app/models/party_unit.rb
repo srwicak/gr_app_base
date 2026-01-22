@@ -53,6 +53,7 @@ class PartyUnit < ApplicationRecord
   has_one :statistic, class_name: 'UnitStatistic', dependent: :destroy
   belongs_to :setup_completed_by, class_name: 'User', optional: true
   has_many :sk_requests, dependent: :destroy
+  belongs_to :kepengurusan_filled_by, class_name: 'PartyUnit', optional: true
 
   # Digital Approval Assets
   has_one_attached :signature_image # Tanda Tangan Ketua
@@ -77,6 +78,10 @@ class PartyUnit < ApplicationRecord
   scope :pending_verification, -> { where(status: :submitted) }
 
   # Instance methods
+
+  # Core required positions (Ketua, Sekretaris, Bendahara)
+  CORE_POSITIONS = %w[Ketua Sekretaris Bendahara].freeze
+
   def minimum_member_requirement
     # Minimum: Ketua, Sekretaris, Bendahara (3 positions)
     3
@@ -85,27 +90,69 @@ class PartyUnit < ApplicationRecord
   def maximum_member_requirement
     case unit_type.to_sym
     when :dpp then 7
-    when :dpw then 7
-    when :dpd then 5
-    when :dpc then 3
-    else 7
+    when :dpw then 7   # Ketua + 2 Wakil Ketua + Sekretaris + Wakil Sekretaris + Bendahara + Wakil Bendahara
+    when :dpd then 5   # Ketua + Sekretaris + Wakil Sekretaris + Bendahara + Wakil Bendahara
+    when :dpc then 3   # Ketua + Sekretaris + Bendahara only
+    else 3
     end
   end
 
-  def minimum_women_requirement
-    # 30% dari total members saat ini, di-ceiling
-    # 3 members = 1 woman (0.9 → 1)
-    # 4 members = 2 women (1.2 → 2)
-    # 5 members = 2 women (1.5 → 2)
-    current_member_count = members.count
-    return 1 if current_member_count < 3 # Always at least 1 if there are members
+  # Core positions that must be filled
+  def core_positions
+    CORE_POSITIONS
+  end
 
-    (current_member_count * 0.3).ceil
+  # Available additional positions based on unit type
+  def available_additional_positions
+    case unit_type.to_sym
+    when :dpc
+      [] # No additional positions for DPC
+    when :dpd
+      # DPD: can add 1 Wakil Sekretaris + 1 Wakil Bendahara (total 5)
+      ['Wakil Sekretaris', 'Wakil Bendahara']
+    when :dpw, :dpp
+      # DPW/DPP: can add 2 Wakil Ketua + 1 Wakil Sekretaris + 1 Wakil Bendahara (total 7)
+      ['Wakil Ketua 1', 'Wakil Ketua 2', 'Wakil Sekretaris', 'Wakil Bendahara']
+    else
+      []
+    end
+  end
+
+  # Get positions that can still be added
+  def remaining_available_positions
+    current_positions = members.pluck(:position)
+    available_additional_positions.reject { |pos| current_positions.include?(pos) }
+  end
+
+  def minimum_women_requirement
+    # Implementasi persyaratan spesifik:
+    # 3 anggota -> min 1 perempuan
+    # 4-6 anggota -> min 2 perempuan
+    # 7 anggota -> min 3 perempuan
+    current_member_count = members.count
+    return 0 if current_member_count.zero?
+
+    case current_member_count
+    when 1..3 then 1
+    when 4..6 then 2
+    else 3
+    end
   end
 
   def women_quota_met?
     women_count = members.where(gender: :female).count
     women_count >= minimum_women_requirement
+  end
+
+  # Check if kepengurusan (leadership structure) is complete
+  # Requires: all core positions filled (KSB) + women quota met
+  def kepengurusan_complete?
+    # Check if all core positions (KSB) are filled
+    ksb_filled = CORE_POSITIONS.all? { |pos| members.exists?(position: pos) }
+    return false unless ksb_filled
+
+    # Check women quota
+    women_quota_met?
   end
 
   def readiness_score
@@ -229,6 +276,31 @@ class PartyUnit < ApplicationRecord
 
   def setup_requires_confirmation?
     setup_completed? && !unit_type_dpc?
+  end
+
+  # Get Person in Charge (PJ) WhatsApp number
+  def pj_whatsapp_number
+    # 1. Look for users with whatsapp_number
+    u = users.where.not(whatsapp_number: [nil, '']).first
+    return u.whatsapp_number if u
+
+    # 2. Look for Ketua's phone
+    ketua = members.find_by(position: 'Ketua')
+    return ketua.phone if ketua&.phone.present?
+
+    # 3. Look for Sekretaris's phone
+    sec = members.find_by(position: 'Sekretaris')
+    return sec.phone if sec&.phone.present?
+
+    nil
+  end
+
+  # Get Representative Name (Ketua or first user)
+  def representative_name
+    ketua = members.find_by(position: 'Ketua')
+    return ketua.full_name if ketua
+
+    users.first&.full_name || name
   end
 
   private

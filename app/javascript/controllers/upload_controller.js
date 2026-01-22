@@ -12,7 +12,23 @@ export default class extends Controller {
     }
 
     uploadFiles(event) {
-        Array.from(this.inputTarget.files).forEach(file => {
+        const files = Array.from(this.inputTarget.files)
+        const allowedTypes = ["application/pdf", "image/jpeg", "image/png", "image/jpg"]
+        const maxSize = 2 * 1024 * 1024 // 2MB
+
+        files.forEach(file => {
+            if (!allowedTypes.includes(file.type)) {
+                this.showError("Hanya file PDF, JPG, atau PNG yang diperbolehkan")
+                this.inputTarget.value = ""
+                return
+            }
+
+            if (file.size > maxSize) {
+                this.showError("Ukuran file maksimal adalah 2MB")
+                this.inputTarget.value = ""
+                return
+            }
+
             this.uploadFile(file)
         })
     }

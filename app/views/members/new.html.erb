@@ -16,11 +16,12 @@
           when :dpc then 3
           when :dpd then 5
           when :dpw then 7
+          when :dpp then 9
           else 3
         end
         
-        # Get existing members
-        existing_members = @party_unit.members.index_by(&:position)
+        core_positions = ["Ketua", "Sekretaris", "Bendahara"]
+        all_members = @party_unit.members.to_a.select(&:persisted?)
       %>
       
       <%= form_with url: party_unit_members_path(@party_unit), method: :post, local: true, 
@@ -58,10 +59,18 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-200" data-dynamic-member-form-target="tbody">
-              <!-- Core positions: Ketua, Sekretaris, Bendahara -->
-              <% ["Ketua", "Sekretaris", "Bendahara"].each_with_index do |position, idx| %>
-                <% existing = existing_members[position] %>
-                <%= render 'member_row', position: position, idx: idx, existing: existing, removable: false %>
+              <!-- 1. First render core positions (must be indices 0, 1, 2) -->
+              <% core_positions.each_with_index do |pos, idx| %>
+                <% existing = all_members.find { |m| m.position == pos } %>
+                <%= render 'member_row', position: pos, idx: idx, existing: existing, removable: false %>
+              <% end %>
+
+              <!-- 2. Render other existing members (Indices >= 3) -->
+              <% 
+                others = all_members.reject { |m| core_positions.include?(m.position) }
+                others.each_with_index do |member, idx|
+              %>
+                <%= render 'member_row', position: member.position, idx: idx + 3, existing: member, removable: true %>
               <% end %>
             </tbody>
           </table>
@@ -88,13 +97,28 @@
 
         <!-- Footer Actions -->
         <div class="px-6 py-4 bg-gray-50 border-t rounded-b-xl">
+          <!-- Error feedback before buttons -->
+          <div data-dynamic-member-form-target="errorContainer" class="mb-4 hidden">
+             <div class="bg-red-50 border border-red-100 rounded-lg p-3">
+                <div class="flex items-start gap-2">
+                   <svg class="w-4 h-4 text-red-600 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                   <div class="flex flex-col gap-1">
+                      <span class="text-xs font-bold text-red-700">Lengkapi syarat berikut:</span>
+                      <ul data-dynamic-member-form-target="errorList" class="text-[11px] text-red-600 list-disc list-inside space-y-0.5">
+                         <!-- Reasons will be injected here -->
+                      </ul>
+                   </div>
+                </div>
+             </div>
+          </div>
+
           <div class="flex flex-col sm:flex-row gap-3">
             <%= link_to "← Kembali ke Unit", dashboard_unit_path(@party_unit), 
                 class: "text-center py-2 px-4 text-gray-600 hover:text-gray-900 text-sm font-medium" %>
             
             <button type="submit" 
                     data-dynamic-member-form-target="saveButton"
-                    class="w-full sm:w-auto sm:ml-auto py-3 px-6 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
+                    class="w-full sm:w-auto sm:ml-auto py-3 px-6 bg-orange-600 text-white font-bold rounded-lg hover:bg-orange-700 shadow-md transition-all active:transform active:scale-95 disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none disabled:cursor-not-allowed">
               💾 Simpan Pengurus
             </button>
           </div>
@@ -107,8 +131,3 @@
     </div>
   </div>
 </div>
-
-<!-- Template for dynamic row -->
-<template data-dynamic-member-form-target="rowTemplate">
-  <%= render 'member_row_template' %>
-</template>
