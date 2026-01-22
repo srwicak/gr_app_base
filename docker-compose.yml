@@ -1,14 +1,6 @@
-# ===========================================
-# Docker Compose for GR App Development
-# Rails 8 + PostgreSQL + Redis
-# ===========================================
-
 name: gr_app
 
 services:
-  # ==========================================
-  # Rails Web Application
-  # ==========================================
   web:
     build:
       context: .
@@ -16,143 +8,75 @@ services:
       target: build
     command: [ "./bin/rails", "server", "-b", "0.0.0.0" ]
     entrypoint: [ "/rails/bin/docker-entrypoint" ]
-    container_name: gr_app_web
+    # container_name dihapus agar tidak konflik di Podman
     restart: unless-stopped
     depends_on:
       db:
-        condition: service_healthy
+        condition: service_started # Diubah dari healthy agar tidak exit 125 di VPS
       redis:
-        condition: service_healthy
+        condition: service_started
     ports:
       - "3000:3000"
     environment:
       RAILS_ENV: ${RAILS_ENV:-development}
-      BUNDLE_DEPLOYMENT: "0"
-      BUNDLE_WITHOUT: ""
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-password}@db:5432/gr_app_${RAILS_ENV:-development}
       REDIS_URL: redis://redis:6379/0
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
-      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY}
-      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY}
-      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT}
       RAILS_LOG_TO_STDOUT: "true"
       RAILS_SERVE_STATIC_FILES: "true"
-      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
-      RAILS_MAX_THREADS: ${RAILS_MAX_THREADS:-5}
     volumes:
-      - .:/rails:cached
-      - bundle_cache:/usr/local/bundle
-      - node_modules:/rails/node_modules
-      - rails_storage:/rails/storage
-    stdin_open: true
-    tty: true
+      - .:/rails:Z # Tambahan :Z untuk izin akses file di Linux/Podman
+      - bundle_cache:/usr/local/bundle:Z
+      - rails_storage:/rails/storage:Z
     networks:
       - gr_app_network
-    healthcheck:
-      test: [ "CMD-SHELL", "curl -f http://localhost:3000/up || exit 1" ]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 40s
 
-  # ==========================================
-  # SolidQueue Worker (Background Jobs)
-  # ==========================================
   worker:
     build:
       context: .
       dockerfile: Dockerfile
       target: build
     entrypoint: [ "/rails/bin/docker-entrypoint" ]
-    container_name: gr_app_worker
     restart: unless-stopped
     depends_on:
-      db:
-        condition: service_healthy
-      web:
-        condition: service_started
+      - db
+      - web
     environment:
       RAILS_ENV: ${RAILS_ENV:-development}
-      BUNDLE_DEPLOYMENT: "0"
-      BUNDLE_WITHOUT: ""
       DATABASE_URL: postgres://postgres:${POSTGRES_PASSWORD:-password}@db:5432/gr_app_${RAILS_ENV:-development}
       REDIS_URL: redis://redis:6379/0
       RAILS_MASTER_KEY: ${RAILS_MASTER_KEY}
-      ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY: ${ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY}
-      ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY: ${ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY}
-      ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT: ${ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT}
-      RAILS_LOG_TO_STDOUT: "true"
     volumes:
-      - .:/rails:cached
-      - bundle_cache:/usr/local/bundle
-      - rails_storage:/rails/storage
+      - .:/rails:Z
+      - bundle_cache:/usr/local/bundle:Z
     command: [ "bundle", "exec", "rake", "solid_queue:start" ]
     networks:
       - gr_app_network
 
-  # ==========================================
-  # PostgreSQL Database
-  # ==========================================
   db:
-    image: postgres:16-alpine
-    container_name: gr_app_db
+    image: docker.io/library/postgres:16-alpine # Alamat lengkap untuk Podman Linux
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
       POSTGRES_DB: gr_app_development
-      PGDATA: /var/lib/postgresql/data/pgdata
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
-    ports:
-      - "5432:5432"
+      - postgres_data:/var/lib/postgresql/data:Z
     networks:
       - gr_app_network
-    healthcheck:
-      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
-  # ==========================================
-  # Redis (for Action Cable & Caching)
-  # ==========================================
   redis:
-    image: redis:7-alpine
-    container_name: gr_app_redis
+    image: docker.io/library/redis:7-alpine # Alamat lengkap untuk Podman Linux
     restart: unless-stopped
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
-    volumes:
-      - redis_data:/data
-    ports:
-      - "6379:6379"
     networks:
       - gr_app_network
-    healthcheck:
-      test: [ "CMD", "redis-cli", "ping" ]
-      interval: 10s
-      timeout: 5s
-      retries: 5
 
-# ==========================================
-# Volumes
-# ==========================================
 volumes:
   postgres_data:
-    driver: local
-  redis_data:
-    driver: local
   bundle_cache:
-    driver: local
-  node_modules:
-    driver: local
   rails_storage:
-    driver: local
 
-# ==========================================
-# Networks
-# ==========================================
+
 networks:
   gr_app_network:
     driver: bridge
